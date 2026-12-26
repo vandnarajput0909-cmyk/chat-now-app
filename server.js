@@ -4,13 +4,13 @@ const path = require('path');
 const TelegramBot = require('node-telegram-bot-api');
 
 const app = express();
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '15mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const MONGODB_URI = process.env.MONGODB_URI;
-const BOT_TOKEN = process.env.BOT_TOKEN || '9233588941:AAExCKc9KZjK-UDspUNwIWRUCAEdxV7GnYU';
-const ADMIN_ID = process.env.ADMIN_ID || '9286931884';
-const ADMIN_PIN = process.env.ADMIN_PIN || '1234';
+const BOT_TOKEN = (process.env.BOT_TOKEN || '9233588941:AAExCKc9KZjK-UDspUNwIWRUCAEdxV7GnYU').trim();
+const ADMIN_ID = (process.env.ADMIN_ID || '8516187208').trim();
+const ADMIN_PIN = (process.env.ADMIN_PIN || '1234').trim();
 
 const profileSchema = new mongoose.Schema({
   profileId: { type: Number, unique: true },
@@ -107,7 +107,7 @@ mongoose.connect(MONGODB_URI)
   .catch(err => console.error("❌ MongoDB Error:", err));
 
 const bot = new TelegramBot(BOT_TOKEN, { polling: true });
-bot.on("polling_error", () => {});
+bot.on("polling_error", (err) => console.error("Telegram Polling Error:", err.message));
 
 bot.onText(/\/busy (on|off)/i, (msg, match) => {
   if (msg.chat.id.toString() !== ADMIN_ID) return;
@@ -116,18 +116,28 @@ bot.onText(/\/busy (on|off)/i, (msg, match) => {
 });
 
 bot.on('callback_query', async (query) => {
-  if (query.message.chat.id.toString() !== ADMIN_ID) return;
-  const [action, targetId] = query.data.split('_');
-  const uid = Number(targetId);
+  try {
+    if (query.message.chat.id.toString() !== ADMIN_ID) {
+      return bot.answerCallbackQuery(query.id, { text: "Not authorized" });
+    }
+    const [action, targetId] = query.data.split('_');
+    const uid = Number(targetId);
 
-  if (action === 'block') {
-    await UserSession.findOneAndUpdate({ userId: uid }, { blocked: true, expiresAt: 0 });
-    bot.answerCallbackQuery(query.id, { text: "User Blocked!" });
-    bot.sendMessage(ADMIN_ID, `🚫 User [ID: ${uid}] ko permanently BLOCK kar diya gaya hai.`);
-  } else if (action === 'approve') {
-    pendingApproveUserId = uid;
-    bot.answerCallbackQuery(query.id, { text: "Enter minutes now" });
-    bot.sendMessage(ADMIN_ID, `⏱️ User <b>[ID: ${uid}]</b> ko kitne minute dene hain?\n\n<i>Sirf number likh kar bhejo (jaise: 5, 10, 15, 30, 60, 720)</i>`, { parse_mode: 'HTML' });
+    if (action === 'block') {
+      await UserSession.findOneAndUpdate({ userId: uid }, { blocked: true, expiresAt: 0 });
+      await bot.answerCallbackQuery(query.id, { text: "User Blocked!" });
+      bot.sendMessage(ADMIN_ID, `🚫 User [ID: ${uid}] ko permanently BLOCK kar diya gaya hai.`);
+    } else if (action === 'approve') {
+      pendingApproveUserId = uid;
+      await bot.answerCallbackQuery(query.id, { text: "Enter minutes now" });
+      bot.sendMessage(
+        ADMIN_ID,
+        `⏱️ User <b>[ID: ${uid}]</b> ko kitne minute dene hain?\n\n<i>Sirf number likh kar bhejo (jaise: 2, 5, 10, 30, 60, 120, 180, 720)</i>`,
+        { parse_mode: 'HTML' }
+      );
+    }
+  } catch (err) {
+    console.error("Callback Error:", err.message);
   }
 });
 
@@ -280,7 +290,7 @@ app.post('/api/payment-proof', async (req, res) => {
   await user.save();
 
   try {
-    const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, "");
+    const base64Data = imageBase64.replace(/^data:[^;]+;base64,/, "");
     const buffer = Buffer.from(base64Data, 'base64');
 
     await bot.sendPhoto(
@@ -300,6 +310,7 @@ app.post('/api/payment-proof', async (req, res) => {
     );
     res.json({ success: true });
   } catch (e) {
+    console.error("sendPhoto Error:", e.message);
     res.status(500).json({ error: 'Failed to send proof' });
   }
 });
