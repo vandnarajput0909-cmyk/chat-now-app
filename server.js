@@ -11,6 +11,7 @@ const MONGODB_URI = process.env.MONGODB_URI;
 const BOT_TOKEN = (process.env.BOT_TOKEN || '9233588941:AAExCKc9KZjK-UDspUNwIWRUCAEdxV7GnYU').trim();
 const ADMIN_ID = (process.env.ADMIN_ID || '8516187208').trim();
 const ADMIN_PIN = (process.env.ADMIN_PIN || '1234').trim();
+const APP_URL = (process.env.RENDER_EXTERNAL_URL || 'https://chat-now-app-zttg.onrender.com').replace(/\/$/, '');
 
 const profileSchema = new mongoose.Schema({
   profileId: { type: Number, unique: true },
@@ -106,14 +107,13 @@ mongoose.connect(MONGODB_URI)
   })
   .catch(err => console.error("❌ MongoDB Error:", err));
 
-const bot = new TelegramBot(BOT_TOKEN, {
-  polling: {
-    params: {
-      allowed_updates: ['message', 'callback_query']
-    }
-  }
+// Webhook Mode (No Polling)
+const bot = new TelegramBot(BOT_TOKEN);
+
+app.post(`/bot${BOT_TOKEN}`, (req, res) => {
+  bot.processUpdate(req.body);
+  res.sendStatus(200);
 });
-bot.on("polling_error", (err) => console.error("Telegram Polling Error:", err.message));
 
 async function approveUser(uid, mins) {
   const expiresAt = Date.now() + mins * 60 * 1000;
@@ -161,7 +161,6 @@ bot.onText(/\/block\s+(\d+)/i, async (msg, match) => {
 
 bot.on('callback_query', async (query) => {
   try {
-    console.log("Button clicked:", query.data, "by:", query.message.chat.id);
     if (query.message.chat.id.toString() !== ADMIN_ID) {
       return bot.answerCallbackQuery(query.id, { text: "Not authorized" });
     }
@@ -348,4 +347,11 @@ app.post('/api/payment-proof', async (req, res) => {
 });
 
 const port = process.env.PORT || 3000;
-app.listen(port, '0.0.0.0', () => console.log(`❤️ Chat Now running on port ${port}`));
+app.listen(port, '0.0.0.0', () => {
+  console.log(`❤️ Chat Now running on port ${port}`);
+  bot.setWebHook(`${APP_URL}/bot${BOT_TOKEN}`, {
+    allowed_updates: ['message', 'callback_query']
+  })
+    .then(() => console.log(`✅ Webhook Active on ${APP_URL}`))
+    .catch(err => console.error("❌ Webhook Error:", err.message));
+});
