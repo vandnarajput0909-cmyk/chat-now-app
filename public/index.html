@@ -11,7 +11,6 @@
     header h1 { font-size: 20px; font-weight: 800; cursor: pointer; user-select: none; }
     .badge { font-size: 12px; background: rgba(0,0,0,0.25); padding: 4px 10px; border-radius: 20px; }
 
-    /* Admin Bulk Upload Bar */
     .bulk-bar { display: none; background: #1a1a24; border-bottom: 1px solid #2e2e40; padding: 12px; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
     body.admin-mode .bulk-bar { display: flex; }
     .bulk-bar label.start-lbl { font-size: 13px; color: #ccc; display: flex; align-items: center; gap: 6px; }
@@ -34,7 +33,6 @@
     .card-bio { font-size: 12px; color: #ddd; height: 32px; overflow: hidden; margin-bottom: 8px; }
     .chat-btn { width: 100%; background: linear-gradient(90deg, #ff2e63, #ff5e7e); color: #fff; border: none; padding: 9px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
 
-    /* Modals & Views */
     .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; }
     .overlay.active { display: flex; }
     .modal { background: #1a1a24; width: 100%; max-width: 380px; border-radius: 16px; padding: 20px; border: 1px solid #2e2e40; max-height: 90vh; overflow-y: auto; }
@@ -43,7 +41,6 @@
     .btn { width: 100%; padding: 11px; border: none; border-radius: 10px; background: #ff2e63; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 4px; }
     .btn-sec { background: #333; margin-top: 8px; }
 
-    /* Chat Screen */
     #chatScreen { position: fixed; inset: 0; background: #0f0f14; z-index: 40; display: none; flex-direction: column; }
     #chatScreen.active { display: flex; }
     .chat-header { background: #1a1a24; padding: 12px 14px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #2a2a38; }
@@ -69,7 +66,6 @@
   <span class="badge" id="onlineBadge">🟢 Live</span>
 </header>
 
-<!-- Admin Bulk Upload Bar (Only visible in Admin Mode) -->
 <div class="bulk-bar">
   <label class="start-lbl">
     Start Profile #:
@@ -82,7 +78,6 @@
 
 <div class="grid" id="profilesGrid"></div>
 
-<!-- Register Modal -->
 <div class="overlay" id="registerModal">
   <div class="modal">
     <h2>Welcome to Chat Now ❤️</h2>
@@ -94,7 +89,6 @@
   </div>
 </div>
 
-<!-- Chat Screen -->
 <div id="chatScreen">
   <div class="chat-header">
     <button class="back-btn" onclick="closeChat()">←</button>
@@ -112,7 +106,6 @@
   </div>
 </div>
 
-<!-- Payment Modal -->
 <div class="overlay" id="paymentModal">
   <div class="modal">
     <h2>Unlock Live Chat 🔓</h2>
@@ -126,19 +119,14 @@
       💬 <b>3 Hour Chat:</b> ₹870<br/>
       🔥 <b>12 Hour Chat:</b> ₹2,890
     </div>
-    <a href="https://razorpay.me/@VRConnect" target="_blank" class="pay-now-btn">
-      💳 Pay Now
-    </a>
-    <p style="font-size:13px;color:#ddd;margin-bottom:10px;">
-      Payment ke baad screenshot niche upload karein for instant approval:
-    </p>
+    <a href="https://razorpay.me/@VRConnect" target="_blank" class="pay-now-btn">💳 Pay Now</a>
+    <p style="font-size:13px;color:#ddd;margin-bottom:10px;">Payment ke baad screenshot niche upload karein for instant approval:</p>
     <input type="file" id="proofInput" accept="image/*" />
     <button class="btn" id="uploadProofBtn" onclick="uploadProof()">Upload Screenshot</button>
     <button class="btn btn-sec" onclick="closePayment()">Cancel</button>
   </div>
 </div>
 
-<!-- Admin Edit Modal -->
 <div class="overlay" id="editModal">
   <div class="modal">
     <h2>✏️ Edit Profile</h2>
@@ -170,7 +158,6 @@
   let tapCount = 0;
   let tapTimer = null;
 
-  // Browser Back Button Handler
   history.replaceState({ view: 'home' }, '');
 
   window.addEventListener('popstate', (event) => {
@@ -193,7 +180,6 @@
     }
   });
 
-  // 5-Tap Admin Mode
   document.getElementById('appTitle').addEventListener('click', () => {
     tapCount++;
     clearTimeout(tapTimer);
@@ -448,4 +434,66 @@
       btn.innerText = "Upload Screenshot";
       if (res.ok) {
         alert("✅ Screenshot sent! Wait 1 minute for admin approval.");
-        closePayment
+        closePayment();
+      } else {
+        alert("❌ Upload failed. Try again.");
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function openEdit(profileId) {
+    const p = profiles.find(x => x.profileId === profileId);
+    document.getElementById('editId').value = p.profileId;
+    document.getElementById('editName').value = p.name;
+    document.getElementById('editAge').value = p.age;
+    document.getElementById('editCity').value = p.city;
+    document.getElementById('editBio').value = p.bio;
+    document.getElementById('editRating').value = p.rating;
+    document.getElementById('editStatus').value = p.status;
+    document.getElementById('editPhotoFile').value = '';
+    document.getElementById('editModal').classList.add('active');
+    history.pushState({ view: 'edit' }, '');
+  }
+
+  async function saveProfile() {
+    const id = Number(document.getElementById('editId').value);
+    const existing = profiles.find(x => x.profileId === id);
+    const file = document.getElementById('editPhotoFile').files[0];
+
+    const sendUpdate = async (photoData) => {
+      const res = await fetch('/api/profiles/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pin: adminPin,
+          profileId: id,
+          name: document.getElementById('editName').value,
+          age: document.getElementById('editAge').value,
+          city: document.getElementById('editCity').value,
+          bio: document.getElementById('editBio').value,
+          rating: document.getElementById('editRating').value,
+          status: document.getElementById('editStatus').value,
+          photo: photoData
+        })
+      });
+      if (res.ok) {
+        closeEdit();
+        loadProfiles();
+      } else {
+        alert("Wrong PIN or error saving!");
+      }
+    };
+
+    if (file) {
+      const photoData = await compressImage(file);
+      sendUpdate(photoData);
+    } else {
+      sendUpdate(existing.photo);
+    }
+  }
+
+  loadProfiles();
+</script>
+</body>
+</html>
