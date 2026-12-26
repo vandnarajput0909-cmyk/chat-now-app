@@ -106,8 +106,36 @@ mongoose.connect(MONGODB_URI)
   })
   .catch(err => console.error("❌ MongoDB Error:", err));
 
-const bot = new TelegramBot(BOT_TOKEN, { polling: true });
+const bot = new TelegramBot(BOT_TOKEN, {
+  polling: {
+    params: {
+      allowed_updates: ['message', 'callback_query']
+    }
+  }
+});
 bot.on("polling_error", (err) => console.error("Telegram Polling Error:", err.message));
+
+async function approveUser(uid, mins) {
+  const expiresAt = Date.now() + mins * 60 * 1000;
+  const user = await UserSession.findOneAndUpdate(
+    { userId: uid },
+    { blocked: false, expiresAt },
+    { new: true }
+  );
+
+  if (user) {
+    await Message.create({
+      userId: uid,
+      girlId: user.activeGirlId || 1,
+      sender: 'girl',
+      girlName: user.activeGirlName || 'Chat Now',
+      text: `✅ Payment Approved! Tumhara ${mins} minutes ka chat start ho gaya hai ❤️`
+    });
+    bot.sendMessage(ADMIN_ID, `✅ User <b>[ID: ${uid}] (${user.name})</b> approved for <b>${mins} minutes</b>!`, { parse_mode: 'HTML' });
+  } else {
+    bot.sendMessage(ADMIN_ID, `❌ User [ID: ${uid}] nahi mila.`);
+  }
+}
 
 bot.onText(/\/busy (on|off)/i, (msg, match) => {
   if (msg.chat.id.toString() !== ADMIN_ID) return;
@@ -115,8 +143,25 @@ bot.onText(/\/busy (on|off)/i, (msg, match) => {
   bot.sendMessage(ADMIN_ID, busyMode ? "🟠 Busy Mode ON ho gaya hai." : "🟢 Busy Mode OFF ho gaya hai.");
 });
 
+// Direct Command: /approve 101 5
+bot.onText(/\/approve\s+(\d+)\s+(\d+)/i, async (msg, match) => {
+  if (msg.chat.id.toString() !== ADMIN_ID) return;
+  const uid = Number(match[1]);
+  const mins = parseInt(match[2], 10);
+  await approveUser(uid, mins);
+});
+
+// Direct Command: /block 101
+bot.onText(/\/block\s+(\d+)/i, async (msg, match) => {
+  if (msg.chat.id.toString() !== ADMIN_ID) return;
+  const uid = Number(match[1]);
+  await UserSession.findOneAndUpdate({ userId: uid }, { blocked: true, expiresAt: 0 });
+  bot.sendMessage(ADMIN_ID, `🚫 User [ID: ${uid}] ko permanently BLOCK kar diya gaya hai.`);
+});
+
 bot.on('callback_query', async (query) => {
   try {
+    console.log("Button clicked:", query.data, "by:", query.message.chat.id);
     if (query.message.chat.id.toString() !== ADMIN_ID) {
       return bot.answerCallbackQuery(query.id, { text: "Not authorized" });
     }
@@ -148,20 +193,7 @@ bot.on('message', async (msg) => {
     const mins = parseInt(msg.text.trim(), 10);
     const uid = pendingApproveUserId;
     pendingApproveUserId = null;
-
-    const expiresAt = Date.now() + mins * 60 * 1000;
-    const user = await UserSession.findOneAndUpdate({ userId: uid }, { blocked: false, expiresAt }, { new: true });
-
-    if (user) {
-      await Message.create({
-        userId: uid,
-        girlId: user.activeGirlId || 1,
-        sender: 'girl',
-        girlName: user.activeGirlName || 'Chat Now',
-        text: `✅ Payment Approved! Tumhara ${mins} minutes ka chat start ho gaya hai ❤️`
-      });
-      bot.sendMessage(ADMIN_ID, `✅ User <b>[ID: ${uid}] (${user.name})</b> approved for <b>${mins} minutes</b>!`, { parse_mode: 'HTML' });
-    }
+    await approveUser(uid, mins);
     return;
   }
 
@@ -297,7 +329,7 @@ app.post('/api/payment-proof', async (req, res) => {
       ADMIN_ID,
       buffer,
       {
-        caption: `🧾 <b>Payment Proof Received!</b>\n🆔 [ID: ${user.userId}]\n👤 Name: ${user.name}\n💖 Girl: ${girlName}`,
+        caption: `🧾 <b>Payment Proof Received!</b>\n🆔 [ID: ${user.userId}]\n👤 Name: ${user.name}\n💖 Girl: ${girlName}\n\n⚡ Fast Approve: <code>/approve ${user.userId} 5</code>`,
         parse_mode: 'HTML',
         reply_markup: {
           inline_keyboard: [[
