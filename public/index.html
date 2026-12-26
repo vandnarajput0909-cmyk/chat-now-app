@@ -49,7 +49,8 @@
     .chat-input-bar { display: flex; gap: 8px; padding: 10px; background: #1a1a24; border-top: 1px solid #2a2a38; }
     .chat-input-bar input { flex: 1; padding: 11px 14px; border-radius: 22px; border: 1px solid #333; background: #101018; color: #fff; font-size: 14px; outline: none; }
     .chat-input-bar button { background: #ff2e63; color: #fff; border: none; padding: 0 18px; border-radius: 22px; font-weight: 700; cursor: pointer; }
-    .plan-box { background: #12121a; border: 1px solid #2e2e40; border-radius: 10px; padding: 10px; margin-bottom: 10px; font-size: 13px; line-height: 1.6; }
+    .plan-box { background: #12121a; border: 1px solid #2e2e40; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; line-height: 1.7; }
+    .pay-now-btn { display: block; text-align: center; text-decoration: none; background: linear-gradient(90deg, #2ecc71, #27ae60); color: #fff; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 15px; margin-bottom: 12px; }
   </style>
 </head>
 <body>
@@ -95,13 +96,20 @@
   <div class="modal">
     <h2>Unlock Live Chat 🔓</h2>
     <div class="plan-box">
-      💬 <b>5 Min Chat:</b> ₹49<br/>
-      💬 <b>10 Min Chat:</b> ₹99<br/>
-      💬 <b>30 Min Chat:</b> ₹249<br/>
-      🎤 <b>VIP + Voice Notes:</b> ₹2,999
+      💬 <b>2 Min Chat:</b> ₹12<br/>
+      💬 <b>5 Min Chat:</b> ₹25<br/>
+      💬 <b>10 Min Chat:</b> ₹49<br/>
+      💬 <b>30 Min Chat:</b> ₹199<br/>
+      💬 <b>1 Hour Chat:</b> ₹380<br/>
+      💬 <b>2 Hour Chat:</b> ₹590<br/>
+      💬 <b>3 Hour Chat:</b> ₹870<br/>
+      🔥 <b>12 Hour Chat:</b> ₹2,890
     </div>
+    <a href="https://razorpay.me/@VRConnect" target="_blank" class="pay-now-btn">
+      💳 Pay Now
+    </a>
     <p style="font-size:13px;color:#ddd;margin-bottom:10px;">
-      Pay via UPI & upload payment screenshot below for instant approval:
+      Payment ke baad screenshot niche upload karein for instant approval:
     </p>
     <input type="file" id="proofInput" accept="image/*" />
     <button class="btn" id="uploadProofBtn" onclick="uploadProof()">Upload Screenshot</button>
