@@ -7,15 +7,11 @@ const app = express();
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Environment Variables (Render par MONGODB_URI daalna hai)
 const MONGODB_URI = process.env.MONGODB_URI;
 const BOT_TOKEN = process.env.BOT_TOKEN || '9233588941:AAExCKc9KZjK-UDspUNwIWRUCAEdxV7GnYU';
 const ADMIN_ID = process.env.ADMIN_ID || '9286931884';
 const ADMIN_PIN = process.env.ADMIN_PIN || '1234';
 
-// ==========================================
-// 1. MONGODB SCHEMAS (PERMANENT DATA)
-// ==========================================
 const profileSchema = new mongoose.Schema({
   profileId: { type: Number, unique: true },
   name: String,
@@ -23,8 +19,8 @@ const profileSchema = new mongoose.Schema({
   city: String,
   bio: String,
   rating: Number,
-  status: String, // "Live", "Busy Now", "Last seen 3 min ago", etc.
-  photo: String   // Direct Gallery Base64 ya URL
+  status: String,
+  photo: String
 });
 
 const userSchema = new mongoose.Schema({
@@ -40,10 +36,10 @@ const userSchema = new mongoose.Schema({
 const messageSchema = new mongoose.Schema({
   userId: Number,
   girlId: Number,
-  sender: String, // 'user' or 'girl'
+  sender: String,
   girlName: String,
   text: String,
-  audio: String,  // Voice note base64
+  audio: String,
   createdAt: { type: Date, default: Date.now }
 });
 
@@ -54,9 +50,6 @@ const Message = mongoose.model('Message', messageSchema);
 let busyMode = false;
 let pendingApproveUserId = null;
 
-// ==========================================
-// 2. AUTO-SEED 75 GIRLS ON FIRST RUN
-// ==========================================
 async function seedProfilesIfEmpty() {
   const count = await Profile.countDocuments();
   if (count > 0) return;
@@ -103,7 +96,7 @@ async function seedProfilesIfEmpty() {
   });
 
   await Profile.insertMany(docs);
-  console.log("✅ 75 Profiles permanently saved to MongoDB!");
+  console.log("✅ 75 Profiles saved to MongoDB!");
 }
 
 mongoose.connect(MONGODB_URI)
@@ -113,9 +106,6 @@ mongoose.connect(MONGODB_URI)
   })
   .catch(err => console.error("❌ MongoDB Error:", err));
 
-// ==========================================
-// 3. TELEGRAM ADMIN BOT (APPROVE / BLOCK / REPLY / VOICE)
-// ==========================================
 const bot = new TelegramBot(BOT_TOKEN, { polling: true });
 bot.on("polling_error", () => {});
 
@@ -125,7 +115,6 @@ bot.onText(/\/busy (on|off)/i, (msg, match) => {
   bot.sendMessage(ADMIN_ID, busyMode ? "🟠 Busy Mode ON ho gaya hai." : "🟢 Busy Mode OFF ho gaya hai.");
 });
 
-// Approve / Block Button Click Handler
 bot.on('callback_query', async (query) => {
   if (query.message.chat.id.toString() !== ADMIN_ID) return;
   const [action, targetId] = query.data.split('_');
@@ -135,19 +124,16 @@ bot.on('callback_query', async (query) => {
     await UserSession.findOneAndUpdate({ userId: uid }, { blocked: true, expiresAt: 0 });
     bot.answerCallbackQuery(query.id, { text: "User Blocked!" });
     bot.sendMessage(ADMIN_ID, `🚫 User [ID: ${uid}] ko permanently BLOCK kar diya gaya hai.`);
-  }
-  else if (action === 'approve') {
+  } else if (action === 'approve') {
     pendingApproveUserId = uid;
     bot.answerCallbackQuery(query.id, { text: "Enter minutes now" });
     bot.sendMessage(ADMIN_ID, `⏱️ User <b>[ID: ${uid}]</b> ko kitne minute dene hain?\n\n<i>Sirf number likh kar bhejo (jaise: 5, 10, 15, 30, 60, 720)</i>`, { parse_mode: 'HTML' });
   }
 });
 
-// Admin Messages: Minutes Input OR Live Reply (Text + Voice Note)
 bot.on('message', async (msg) => {
   if (msg.chat.id.toString() !== ADMIN_ID) return;
 
-  // 1. Agar Approve dabane ke baad Minutes bheje hain
   if (pendingApproveUserId && msg.text && !msg.reply_to_message && /^\d+$/.test(msg.text.trim())) {
     const mins = parseInt(msg.text.trim(), 10);
     const uid = pendingApproveUserId;
@@ -164,12 +150,11 @@ bot.on('message', async (msg) => {
         girlName: user.activeGirlName || 'Chat Now',
         text: `✅ Payment Approved! Tumhara ${mins} minutes ka chat start ho gaya hai ❤️`
       });
-      bot.sendMessage(ADMIN_ID, `✅ User <b>[ID: ${uid}] (${user.name})</b> approved for <b>${mins} minutes</b>! Ab unke messages aayenge toh swipe karke reply kar dena.`, { parse_mode: 'HTML' });
+      bot.sendMessage(ADMIN_ID, `✅ User <b>[ID: ${uid}] (${user.name})</b> approved for <b>${mins} minutes</b>!`, { parse_mode: 'HTML' });
     }
     return;
   }
 
-  // 2. Agar Admin ne kisi user ke message par SWIPE/REPLY kiya hai
   if (msg.reply_to_message) {
     const refText = msg.reply_to_message.text || msg.reply_to_message.caption || "";
     const match = refText.match(/\[ID:\s*(\d+)\]/);
@@ -179,7 +164,6 @@ bot.on('message', async (msg) => {
     const user = await UserSession.findOne({ userId: uid });
     if (!user) return;
 
-    // Text Reply
     if (msg.text) {
       await Message.create({
         userId: uid,
@@ -189,11 +173,136 @@ bot.on('message', async (msg) => {
         text: msg.text
       });
       bot.sendMessage(ADMIN_ID, `✔️ Sent to [ID: ${uid}] as ${user.activeGirlName || 'Girl'}`);
-    }
-    // Voice Note Reply (₹2,999 Plan ke liye)
-    else if (msg.voice || msg.audio) {
+    } else if (msg.voice || msg.audio) {
       try {
         const fileId = msg.voice ? msg.voice.file_id : msg.audio.file_id;
         const fileUrl = await bot.getFileLink(fileId);
-        const res
-        
+        const response = await fetch(fileUrl);
+        const buf = Buffer.from(await response.arrayBuffer());
+        const audioData = `data:audio/ogg;base64,${buf.toString('base64')}`;
+
+        await Message.create({
+          userId: uid,
+          girlId: user.activeGirlId || 1,
+          sender: 'girl',
+          girlName: user.activeGirlName || 'Girl',
+          text: "🎤 Voice Message",
+          audio: audioData
+        });
+        bot.sendMessage(ADMIN_ID, `🎤 Voice Note sent to [ID: ${uid}]!`);
+      } catch (e) {
+        bot.sendMessage(ADMIN_ID, "❌ Voice note send karne mein error aaya.");
+      }
+    }
+  }
+});
+
+app.get('/api/profiles', async (req, res) => {
+  const profiles = await Profile.find().sort({ profileId: 1 });
+  res.json({ profiles, busyMode });
+});
+
+app.post('/api/profiles/update', async (req, res) => {
+  const { pin, profileId, name, age, city, bio, rating, status, photo } = req.body;
+  if (pin !== ADMIN_PIN) return res.status(403).json({ error: 'Wrong PIN' });
+
+  const updated = await Profile.findOneAndUpdate(
+    { profileId: Number(profileId) },
+    { name, age: Number(age), city, bio, rating: Number(rating), status, photo },
+    { new: true }
+  );
+  res.json({ success: true, profile: updated });
+});
+
+app.post('/api/register', async (req, res) => {
+  const { name, email } = req.body;
+  const lastUser = await UserSession.findOne().sort({ userId: -1 });
+  const nextId = lastUser ? lastUser.userId + 1 : 101;
+
+  const user = await UserSession.create({ userId: nextId, name, email });
+  bot.sendMessage(ADMIN_ID, `❤️ <b>New User Joined Chat Now!</b>\n🆔 ID: <code>${nextId}</code>\n👤 Name: ${name}\n📧 Email: ${email}`, { parse_mode: 'HTML' }).catch(() => {});
+  res.json({ userId: user.userId, name: user.name, blocked: false, expiresAt: 0 });
+});
+
+app.get('/api/chat/:userId/:girlId', async (req, res) => {
+  const userId = Number(req.params.userId);
+  const girlId = Number(req.params.girlId);
+  const user = await UserSession.findOne({ userId });
+  if (!user) return res.status(404).json({ error: 'Not found' });
+
+  const messages = await Message.find({ userId, girlId }).sort({ createdAt: 1 });
+  res.json({
+    blocked: user.blocked,
+    expiresAt: user.expiresAt,
+    now: Date.now(),
+    busyMode,
+    messages
+  });
+});
+
+app.post('/api/chat/send', async (req, res) => {
+  const { userId, girlId, girlName, text } = req.body;
+  const user = await UserSession.findOne({ userId: Number(userId) });
+  if (!user) return res.status(404).json({ error: 'User not found' });
+  if (user.blocked) return res.json({ blocked: true });
+
+  user.activeGirlId = Number(girlId);
+  user.activeGirlName = girlName;
+  await user.save();
+
+  if (!user.expiresAt || user.expiresAt < Date.now()) {
+    return res.json({ requirePayment: true });
+  }
+
+  await Message.create({ userId: user.userId, girlId: Number(girlId), sender: 'user', girlName, text });
+
+  bot.sendMessage(
+    ADMIN_ID,
+    `💌 <b>[ID: ${user.userId}] ${user.name}</b> to <b>${girlName}</b>:\n\n${text}`,
+    {
+      parse_mode: 'HTML',
+      reply_markup: {
+        inline_keyboard: [[{ text: "🚫 Block User", callback_data: `block_${user.userId}` }]]
+      }
+    }
+  ).catch(() => {});
+
+  res.json({ success: true });
+});
+
+app.post('/api/payment-proof', async (req, res) => {
+  const { userId, girlId, girlName, imageBase64 } = req.body;
+  const user = await UserSession.findOne({ userId: Number(userId) });
+  if (!user || user.blocked) return res.status(403).json({ error: 'Blocked' });
+
+  user.activeGirlId = Number(girlId);
+  user.activeGirlName = girlName;
+  await user.save();
+
+  try {
+    const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, "");
+    const buffer = Buffer.from(base64Data, 'base64');
+
+    await bot.sendPhoto(
+      ADMIN_ID,
+      buffer,
+      {
+        caption: `🧾 <b>Payment Proof Received!</b>\n🆔 [ID: ${user.userId}]\n👤 Name: ${user.name}\n💖 Girl: ${girlName}`,
+        parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [[
+            { text: "✅ Approve", callback_data: `approve_${user.userId}` },
+            { text: "🚫 Block", callback_data: `block_${user.userId}` }
+          ]]
+        }
+      },
+      { filename: 'proof.jpg', contentType: 'image/jpeg' }
+    );
+    res.json({ success: true });
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to send proof' });
+  }
+});
+
+const port = process.env.PORT || 3000;
+app.listen(port, '0.0.0.0', () => console.log(`❤️ Chat Now running on port ${port}`));
