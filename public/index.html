@@ -73,12 +73,12 @@
   <h1 id="appTitle">Chat Now ❤️</h1>
   <span class="badge" id="onlineBadge">🟢 Live</span>
 </header>
-<div class="ticker" id="liveTicker">🟢 92 people chatting right now</div>
+<div class="ticker" id="liveTicker">🟢 72 people chatting right now</div>
 
 <div class="tabs">
-  <div class="tab active" id="tab-live" onclick="setTab('live')">🟢 Live (<span id="cnt-live">55</span>)</div>
-  <div class="tab" id="tab-busy" onclick="setTab('busy')">🟠 Busy (<span id="cnt-busy">12</span>)</div>
-  <div class="tab" id="tab-offline" onclick="setTab('offline')">⚫ Offline (<span id="cnt-offline">8</span>)</div>
+  <div class="tab active" id="tab-live" onclick="setTab('live')">🟢 Live</div>
+  <div class="tab" id="tab-busy" onclick="setTab('busy')">🟠 Busy</div>
+  <div class="tab" id="tab-offline" onclick="setTab('offline')">⚫ Offline</div>
 </div>
 
 <div class="bulk-bar">
@@ -188,12 +188,27 @@
   let profiles=[], currentTab='live', user=JSON.parse(localStorage.getItem('chatnow_user')||'null'), activeGirl=null, pollInterval=null, adminPin=null, tapCount=0, tapTimer=null, activeAdminChat=null, adminPoll=null, currentAudio=null;
 
   const buyers=["Rahul","Suresh","Prakash","Salim","Amit","Vikram","Rohit","Deepak","Arjun","Karan","Imran","Manish","Nikhil","Ajay"];
-  const minsList=[5,10,15,30,60]; let tickStep=0;
+  const minsList=[5,10,15,30,60];
+  let tickStep=0, liveCount=72, trend=1;
+  document.getElementById('liveTicker').innerText=`🟢 ${liveCount} people chatting right now`;
+
   setInterval(()=>{
     const el=document.getElementById('liveTicker'); tickStep++;
-    if(tickStep%3===0){el.className='ticker buy';el.innerText=`⚡ ${buyers[Math.floor(Math.random()*buyers.length)]} just bought for ${minsList[Math.floor(Math.random()*minsList.length)]} min`;}
-    else{el.className='ticker';el.innerText=`🟢 ${62+Math.floor(Math.random()*54)} people chatting right now`;}
-  },3500);
+    if(tickStep%4===0){
+      el.className='ticker buy';
+      el.innerText=`⚡ ${buyers[Math.floor(Math.random()*buyers.length)]} just bought for ${minsList[Math.floor(Math.random()*minsList.length)]} min`;
+    }else{
+      if(trend===1 && tickStep%8===0){
+        liveCount += Math.random()>0.7 ? 2 : 1;
+        if(liveCount>=93) trend=-1;
+      }else if(trend===-1 && tickStep%14===0){
+        liveCount -= 1;
+        if(liveCount<=67) trend=1;
+      }
+      el.className='ticker';
+      el.innerText=`🟢 ${liveCount} people chatting right now`;
+    }
+  },5000);
 
   history.replaceState({view:'home'},'');
   window.addEventListener('popstate',(e)=>{
@@ -265,9 +280,6 @@
     const data=await (await fetch('/api/profiles')).json();
     profiles=data.profiles||[];
     document.getElementById('onlineBadge').innerText=data.busyMode?'🟠 Busy':'🟢 Live';
-    document.getElementById('cnt-live').innerText=profiles.filter(p=>p.status==='Live').length;
-    document.getElementById('cnt-busy').innerText=profiles.filter(p=>p.status.includes('Busy')).length;
-    document.getElementById('cnt-offline').innerText=profiles.filter(p=>p.status!=='Live'&&!p.status.includes('Busy')).length;
     renderProfiles();
   }
 
@@ -291,10 +303,10 @@
     document.getElementById('chatStatus').innerText=activeGirl.status;
     document.getElementById('chatScreen').classList.add('active');
     if(fromReg) history.replaceState({view:'chat'},''); else history.pushState({view:'chat'},'');
-        fetchMessages(); clearInterval(pollInterval); pollInterval=setInterval(fetchMessages,3000);
+    fetchMessages(); clearInterval(pollInterval); pollInterval=setInterval(fetchMessages,3000);
   }
 
-  function closeModal(type){if(history.state&&history.state.view===type)history.back();else document.getElementById(type+'Modal').classList.remove('active');}
+    function closeModal(type){if(history.state&&history.state.view===type)history.back();else document.getElementById(type+'Modal').classList.remove('active');}
 
   async function registerUser(){
     const name=document.getElementById('regName').value.trim(), age=parseInt(document.getElementById('regAge').value,10);
