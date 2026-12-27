@@ -3,76 +3,91 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Chat Now ❤️</title>
+  <title>Chat Now ❤️ Genuine & Real Girls</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #0f0f14; color: #fff; min-height: 100vh; }
-    header { position: sticky; top: 0; z-index: 20; background: linear-gradient(90deg, #ff2e63, #ff6b81); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.4); }
-    header h1 { font-size: 20px; font-weight: 800; cursor: pointer; user-select: none; }
-    .badge { font-size: 12px; background: rgba(0,0,0,0.25); padding: 4px 10px; border-radius: 20px; }
-
-    .bulk-bar { display: none; background: #1a1a24; border-bottom: 1px solid #2e2e40; padding: 12px; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-    body.admin-mode .bulk-bar { display: flex; }
-    .bulk-bar label.start-lbl { font-size: 13px; color: #ccc; display: flex; align-items: center; gap: 6px; }
-    .bulk-bar input[type="number"] { width: 62px; padding: 7px; border-radius: 8px; border: 1px solid #444; background: #101018; color: #fff; font-size: 14px; text-align: center; }
-    .bulk-btn { background: linear-gradient(90deg, #2ecc71, #27ae60); color: #fff; padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
-    #bulkStatus { width: 100%; font-size: 12px; color: #2ecc71; font-weight: 600; }
-
-    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 12px; }
-    .card { background: #1a1a24; border-radius: 14px; overflow: hidden; border: 1px solid #2a2a38; position: relative; }
-    .card img { width: 100%; height: 175px; object-fit: cover; display: block; }
-    .status-pill { position: absolute; top: 8px; left: 8px; font-size: 11px; padding: 3px 8px; border-radius: 12px; font-weight: 600; background: rgba(0,0,0,0.7); }
-    .status-live { color: #2ecc71; }
-    .status-busy { color: #f39c12; }
-    .status-seen { color: #bdc3c7; }
-    .edit-btn { position: absolute; top: 8px; right: 8px; background: #ff2e63; color: #fff; border: none; border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 700; display: none; cursor: pointer; }
-    body.admin-mode .edit-btn { display: block; }
-    .card-body { padding: 10px; }
-    .card-title { font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; }
-    .card-sub { font-size: 12px; color: #aaa; margin: 3px 0 6px; }
-    .card-bio { font-size: 12px; color: #ddd; height: 32px; overflow: hidden; margin-bottom: 8px; }
-    .chat-btn { width: 100%; background: linear-gradient(90deg, #ff2e63, #ff5e7e); color: #fff; border: none; padding: 9px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
-
-    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; }
-    .overlay.active { display: flex; }
-    .modal { background: #1a1a24; width: 100%; max-width: 380px; border-radius: 16px; padding: 20px; border: 1px solid #2e2e40; max-height: 90vh; overflow-y: auto; }
-    .modal h2 { font-size: 18px; margin-bottom: 10px; color: #ff6b81; }
-    .modal input, .modal select, .modal textarea { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 10px; border: 1px solid #333; background: #101018; color: #fff; font-size: 14px; }
-    .btn { width: 100%; padding: 11px; border: none; border-radius: 10px; background: #ff2e63; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 4px; }
-    .btn-sec { background: #333; margin-top: 8px; }
-
-    #chatScreen { position: fixed; inset: 0; background: #0f0f14; z-index: 40; display: none; flex-direction: column; }
-    #chatScreen.active { display: flex; }
-    .chat-header { background: #1a1a24; padding: 12px 14px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #2a2a38; }
-    .chat-header img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; }
-    .back-btn { background: none; border: none; color: #fff; font-size: 22px; cursor: pointer; padding-right: 4px; }
-    .timer-badge { margin-left: auto; background: #2ecc71; color: #000; font-weight: 800; font-size: 12px; padding: 4px 9px; border-radius: 12px; }
-    .messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-    .msg { max-width: 80%; padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.4; word-wrap: break-word; }
-    .msg.user { align-self: flex-end; background: #ff2e63; color: #fff; border-bottom-right-radius: 4px; }
-    .msg.girl { align-self: flex-start; background: #232332; color: #fff; border-bottom-left-radius: 4px; }
-    .msg audio { width: 210px; margin-top: 6px; }
-    .chat-input-bar { display: flex; gap: 8px; padding: 10px; background: #1a1a24; border-top: 1px solid #2a2a38; }
-    .chat-input-bar input { flex: 1; padding: 11px 14px; border-radius: 22px; border: 1px solid #333; background: #101018; color: #fff; font-size: 14px; outline: none; }
-    .chat-input-bar button { background: #ff2e63; color: #fff; border: none; padding: 0 18px; border-radius: 22px; font-weight: 700; cursor: pointer; }
-    .plan-box { background: #12121a; border: 1px solid #2e2e40; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; line-height: 1.7; }
-    .pay-now-btn { display: block; text-align: center; text-decoration: none; background: linear-gradient(90deg, #2ecc71, #27ae60); color: #fff; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 15px; margin-bottom: 12px; }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+    body{background:#0f0f14;color:#fff;min-height:100vh}
+    .top-tag{background:#181822;color:#ff8fa3;text-align:center;font-size:12px;font-weight:700;padding:5px;border-bottom:1px solid #262636}
+    header{position:sticky;top:0;z-index:20;background:linear-gradient(90deg,#ff2e63,#ff6b81);padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+    header h1{font-size:19px;font-weight:800;cursor:pointer;user-select:none}
+    .badge{font-size:12px;background:rgba(0,0,0,.25);padding:4px 10px;border-radius:20px}
+    .ticker{background:#161622;border-bottom:1px solid #2a2a3a;padding:8px 12px;font-size:12.5px;text-align:center;color:#2ecc71;font-weight:600}
+    .ticker.buy{color:#f1c40f}
+    .tabs{display:flex;background:#14141e;border-bottom:1px solid #2a2a3a;position:sticky;top:47px;z-index:19}
+    .tab{flex:1;padding:11px 6px;text-align:center;font-size:13px;font-weight:700;color:#aaa;cursor:pointer;border-bottom:3px solid transparent}
+    .tab.active{color:#fff;border-bottom-color:#ff2e63;background:#1c1c28}
+    .bulk-bar{display:none;background:#1a1a24;border-bottom:1px solid #2e2e40;padding:10px;gap:6px;flex-wrap:wrap;align-items:center}
+    body.admin-mode .bulk-bar{display:flex}
+    .bulk-bar input[type="number"]{width:54px;padding:6px;border-radius:8px;border:1px solid #444;background:#101018;color:#fff;text-align:center}
+    .abtn{color:#fff;padding:8px 10px;border-radius:9px;font-weight:700;font-size:12px;cursor:pointer;border:none}
+    .abtn-g{background:#27ae60}.abtn-p{background:#8e44ad}.abtn-b{background:#25d366;color:#000}
+    #bulkStatus{width:100%;font-size:12px;color:#2ecc71;font-weight:600}
+    .grid{display:flex;flex-direction:column;gap:16px;padding:14px;max-width:480px;margin:0 auto}
+    .card{background:#1a1a24;border-radius:18px;overflow:hidden;border:1px solid #2a2a38;position:relative;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+    .card img{width:100%;height:340px;object-fit:cover;display:block}
+    .status-pill{position:absolute;top:12px;left:12px;font-size:12px;padding:4px 10px;border-radius:14px;font-weight:700;background:rgba(0,0,0,.75)}
+    .status-live{color:#2ecc71}.status-busy{color:#f39c12}.status-seen{color:#bdc3c7}
+    .voice-pill{position:absolute;top:300px;left:12px;background:rgba(0,0,0,.82);color:#2ecc71;border:1px solid #2ecc71;border-radius:16px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer}
+    .edit-btn{position:absolute;top:12px;right:12px;background:#ff2e63;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;display:none;cursor:pointer}
+    body.admin-mode .edit-btn{display:block}
+    .card-body{padding:14px}
+    .card-title{font-size:20px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+    .card-sub{font-size:14px;color:#bbb;margin:5px 0 8px}
+    .card-bio{font-size:14px;color:#e0e0e0;line-height:1.45;margin-bottom:14px}
+    .chat-btn{width:100%;background:linear-gradient(90deg,#ff2e63,#ff5e7e);color:#fff;border:none;padding:12px;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer}
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+    .overlay.active{display:flex}
+    .modal{background:#1a1a24;width:100%;max-width:380px;border-radius:16px;padding:18px;border:1px solid #2e2e40;max-height:90vh;overflow-y:auto}
+    .modal h2{font-size:18px;margin-bottom:10px;color:#ff6b81}
+    .modal input,.modal select{width:100%;padding:10px;margin-bottom:10px;border-radius:10px;border:1px solid #333;background:#101018;color:#fff;font-size:14px}
+    .btn{width:100%;padding:11px;border:none;border-radius:10px;background:#ff2e63;color:#fff;font-weight:700;font-size:15px;cursor:pointer;margin-top:4px}
+    .btn-sec{background:#333;margin-top:8px}
+    .full-screen{position:fixed;inset:0;background:#0f0f14;z-index:40;display:none;flex-direction:column}
+    .full-screen.active{display:flex}
+    .chat-header{background:#1a1a24;padding:12px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #2a2a38}
+    .chat-header img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+    .back-btn{background:none;border:none;color:#fff;font-size:22px;cursor:pointer}
+    .timer-badge{margin-left:auto;background:#2ecc71;color:#000;font-weight:800;font-size:12px;padding:4px 9px;border-radius:12px}
+    .messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+    .msg{max-width:80%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.4;word-wrap:break-word}
+    .msg.user{align-self:flex-end;background:#ff2e63;color:#fff;border-bottom-right-radius:4px}
+    .msg.girl{align-self:flex-start;background:#232332;color:#fff;border-bottom-left-radius:4px}
+    .msg img{max-width:100%;border-radius:10px;margin-top:4px;display:block}
+    .msg audio{width:210px;margin-top:6px}
+    .chat-input-bar{display:flex;gap:6px;padding:10px;background:#1a1a24;border-top:1px solid #2a2a38;align-items:center}
+    .chat-input-bar input[type="text"]{flex:1;padding:10px 14px;border-radius:22px;border:1px solid #333;background:#101018;color:#fff;font-size:14px;outline:none}
+    .img-send-btn{background:#2c2c3e;color:#fff;padding:9px 12px;border-radius:50%;cursor:pointer;font-size:16px}
+    .chat-input-bar button{background:#ff2e63;color:#fff;border:none;padding:10px 16px;border-radius:22px;font-weight:700;cursor:pointer}
+    .plan-box{background:#12121a;border:1px solid #2e2e40;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;line-height:1.7}
+    .pay-now-btn{display:block;text-align:center;text-decoration:none;background:linear-gradient(90deg,#2ecc71,#27ae60);color:#fff;padding:12px;border-radius:10px;font-weight:700;font-size:15px;margin-bottom:12px}
+    .inbox-item{background:#1a1a24;border-bottom:1px solid #2a2a38;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+    .admin-actions{display:flex;gap:6px;padding:8px 10px;background:#151520;border-bottom:1px solid #2a2a38;overflow-x:auto}
+    .admin-actions button{background:#2ecc71;color:#000;border:none;padding:6px 10px;border-radius:8px;font-weight:700;font-size:12px;white-space:nowrap;cursor:pointer}
+    .admin-actions button.blk{background:#e74c3c;color:#fff}
   </style>
 </head>
 <body>
 
+<div class="top-tag">✨ GENUINE & REAL GIRLS ✨</div>
 <header>
   <h1 id="appTitle">Chat Now ❤️</h1>
   <span class="badge" id="onlineBadge">🟢 Live</span>
 </header>
+<div class="ticker" id="liveTicker">🟢 92 people chatting right now</div>
+
+<div class="tabs">
+  <div class="tab active" id="tab-live" onclick="setTab('live')">🟢 Live (<span id="cnt-live">55</span>)</div>
+  <div class="tab" id="tab-busy" onclick="setTab('busy')">🟠 Busy (<span id="cnt-busy">12</span>)</div>
+  <div class="tab" id="tab-offline" onclick="setTab('offline')">⚫ Offline (<span id="cnt-offline">8</span>)</div>
+</div>
 
 <div class="bulk-bar">
-  <label class="start-lbl">
-    Start Profile #:
-    <input type="number" id="bulkStartId" value="1" min="1" max="75" />
-  </label>
-  <label for="bulkPhotoInput" class="bulk-btn">📸 Select Photos</label>
-  <input type="file" id="bulkPhotoInput" accept="image/*" multiple style="display:none" onchange="handleBulkUpload(event)" />
+  <label style="font-size:12px;color:#ccc">#<input type="number" id="bulkStartId" value="1" min="1" max="75" /></label>
+  <label for="bulkPhotoInput" class="abtn abtn-g">📸 Photos</label>
+  <input type="file" id="bulkPhotoInput" accept="image/*" multiple style="display:none" onchange="handleBulkPhoto(event)" />
+  <label for="bulkAudioInput" class="abtn abtn-p">🎤 Audios</label>
+  <input type="file" id="bulkAudioInput" accept="audio/*" multiple style="display:none" onchange="handleBulkAudio(event)" />
+  <button class="abtn abtn-b" onclick="openAdminInbox()">💬 Live Chats</button>
   <div id="bulkStatus"></div>
 </div>
 
@@ -81,28 +96,58 @@
 <div class="overlay" id="registerModal">
   <div class="modal">
     <h2>Welcome to Chat Now ❤️</h2>
-    <p style="font-size:13px;color:#bbb;margin-bottom:12px;">Enter your details to start chatting live.</p>
+    <p style="font-size:13px;color:#bbb;margin-bottom:12px">Enter your Name & Age (18+ only) to start chatting.</p>
     <input type="text" id="regName" placeholder="Your Name" />
-    <input type="email" id="regEmail" placeholder="Your Email" />
+    <input type="number" id="regAge" placeholder="Your Age (18+)" min="18" max="80" />
     <button class="btn" onclick="registerUser()">Continue</button>
-    <button class="btn btn-sec" onclick="closeRegister()">Cancel</button>
+    <button class="btn btn-sec" onclick="closeModal('register')">Cancel</button>
   </div>
 </div>
 
-<div id="chatScreen">
+<div id="chatScreen" class="full-screen">
   <div class="chat-header">
-    <button class="back-btn" onclick="closeChat()">←</button>
+    <button class="back-btn" onclick="history.back()">←</button>
     <img id="chatAvatar" src="" />
-    <div>
-      <div id="chatName" style="font-weight:700;font-size:16px;"></div>
-      <div id="chatStatus" style="font-size:12px;color:#2ecc71;">Online</div>
-    </div>
-    <div class="timer-badge" id="timerBadge" style="display:none;">00:00</div>
+    <div><div id="chatName" style="font-weight:700;font-size:16px"></div><div id="chatStatus" style="font-size:12px;color:#2ecc71">Online</div></div>
+    <div class="timer-badge" id="timerBadge" style="display:none">00:00</div>
   </div>
   <div class="messages" id="messagesBox"></div>
   <div class="chat-input-bar">
+    <label for="chatImgInput" class="img-send-btn">📷</label>
+    <input type="file" id="chatImgInput" accept="image/*" style="display:none" onchange="sendChatImage(event)" />
     <input type="text" id="msgInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage()" />
     <button onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<div id="adminInbox" class="full-screen" style="z-index:45">
+  <div class="chat-header">
+    <button class="back-btn" onclick="history.back()">←</button>
+    <div style="font-weight:800;font-size:16px">💬 Live Chats (Admin)</div>
+    <button onclick="loadAdminInbox()" style="margin-left:auto;background:#333;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:12px">🔄 Refresh</button>
+  </div>
+  <div id="inboxList" style="flex:1;overflow-y:auto"></div>
+</div>
+
+<div id="adminChatScreen" class="full-screen" style="z-index:48">
+  <div class="chat-header">
+    <button class="back-btn" onclick="history.back()">←</button>
+    <div><div id="acTitle" style="font-weight:700;font-size:15px"></div><div id="acSub" style="font-size:12px;color:#2ecc71"></div></div>
+  </div>
+  <div class="admin-actions">
+    <button onclick="adminAct('approve',5)">+5m</button>
+    <button onclick="adminAct('approve',10)">+10m</button>
+    <button onclick="adminAct('approve',15)">+15m</button>
+    <button onclick="adminAct('approve',30)">+30m</button>
+    <button onclick="adminAct('approve',60)">+1h</button>
+    <button class="blk" onclick="adminAct('block',0)">🚫 Block</button>
+  </div>
+  <div class="messages" id="adminMsgsBox"></div>
+  <div class="chat-input-bar">
+    <label for="adminImgInput" class="img-send-btn">📷</label>
+    <input type="file" id="adminImgInput" accept="image/*" style="display:none" onchange="sendAdminImg(event)" />
+    <input type="text" id="adminMsgInput" placeholder="Reply as girl..." onkeydown="if(event.key==='Enter') sendAdminReply()" />
+    <button onclick="sendAdminReply()">Send</button>
   </div>
 </div>
 
@@ -110,20 +155,16 @@
   <div class="modal">
     <h2>Unlock Live Chat 🔓</h2>
     <div class="plan-box">
-      💬 <b>2 Min Chat:</b> ₹12<br/>
-      💬 <b>5 Min Chat:</b> ₹25<br/>
-      💬 <b>10 Min Chat:</b> ₹49<br/>
-      💬 <b>30 Min Chat:</b> ₹199<br/>
-      💬 <b>1 Hour Chat:</b> ₹380<br/>
-      💬 <b>2 Hour Chat:</b> ₹590<br/>
-      💬 <b>3 Hour Chat:</b> ₹870<br/>
-      🔥 <b>12 Hour Chat:</b> ₹2,890
+      💬 <b>5 Min:</b> ₹35 | <b>10 Min:</b> ₹59<br/>
+      💬 <b>15 Min:</b> ₹89 | <b>30 Min:</b> ₹189<br/>
+      💬 <b>1 Hour:</b> ₹380 | <b>2 Hour:</b> ₹590<br/>
+      💬 <b>3 Hour:</b> ₹870 | 🔥 <b>6 Hour:</b> ₹1,799
     </div>
     <a href="https://razorpay.me/@VRConnect" target="_blank" class="pay-now-btn">💳 Pay Now</a>
-    <p style="font-size:13px;color:#ddd;margin-bottom:10px;">Payment ke baad screenshot niche upload karein for instant approval:</p>
+    <p style="font-size:13px;color:#ddd;margin-bottom:8px">Payment ke baad screenshot niche upload karein:</p>
     <input type="file" id="proofInput" accept="image/*" />
     <button class="btn" id="uploadProofBtn" onclick="uploadProof()">Upload Screenshot</button>
-    <button class="btn btn-sec" onclick="closePayment()">Cancel</button>
+    <button class="btn btn-sec" onclick="closeModal('payment')">Cancel</button>
   </div>
 </div>
 
@@ -135,362 +176,233 @@
     <input type="number" id="editAge" placeholder="Age" />
     <input type="text" id="editCity" placeholder="City" />
     <input type="text" id="editBio" placeholder="Bio" />
-    <input type="number" id="editRating" placeholder="Likes / Rating" />
-    <select id="editStatus">
-      <option value="Live">Live</option>
-      <option value="Busy Now">Busy Now</option>
-      <option value="Last seen 3 min ago">Last seen 3 min ago</option>
-      <option value="Last seen 5 min ago">Last seen 5 min ago</option>
-    </select>
-    <label style="font-size:12px;color:#aaa;display:block;margin-bottom:4px;">Choose Photo from Gallery:</label>
+    <input type="number" id="editRating" placeholder="Likes" />
+    <select id="editStatus"><option value="Live">Live</option><option value="Busy Now">Busy Now</option><option value="Last seen 3 min ago">Last seen 3 min ago</option></select>
     <input type="file" id="editPhotoFile" accept="image/*" />
     <button class="btn" onclick="saveProfile()">Save Changes</button>
-    <button class="btn btn-sec" onclick="closeEdit()">Close</button>
+    <button class="btn btn-sec" onclick="closeModal('edit')">Close</button>
   </div>
 </div>
 
 <script>
-  let profiles = [];
-  let user = JSON.parse(localStorage.getItem('chatnow_user') || 'null');
-  let activeGirl = null;
-  let pollInterval = null;
-  let adminPin = null;
-  let tapCount = 0;
-  let tapTimer = null;
+  let profiles=[], currentTab='live', user=JSON.parse(localStorage.getItem('chatnow_user')||'null'), activeGirl=null, pollInterval=null, adminPin=null, tapCount=0, tapTimer=null, activeAdminChat=null, adminPoll=null, currentAudio=null;
 
-  history.replaceState({ view: 'home' }, '');
+  const buyers=["Rahul","Suresh","Prakash","Salim","Amit","Vikram","Rohit","Deepak","Arjun","Karan","Imran","Manish","Nikhil","Ajay"];
+  const minsList=[5,10,15,30,60]; let tickStep=0;
+  setInterval(()=>{
+    const el=document.getElementById('liveTicker'); tickStep++;
+    if(tickStep%3===0){el.className='ticker buy';el.innerText=`⚡ ${buyers[Math.floor(Math.random()*buyers.length)]} just bought for ${minsList[Math.floor(Math.random()*minsList.length)]} min`;}
+    else{el.className='ticker';el.innerText=`🟢 ${62+Math.floor(Math.random()*54)} people chatting right now`;}
+  },3500);
 
-  window.addEventListener('popstate', (event) => {
-    const view = event.state ? event.state.view : 'home';
-    document.getElementById('paymentModal').classList.remove('active');
-    document.getElementById('registerModal').classList.remove('active');
-    document.getElementById('editModal').classList.remove('active');
-
-    if (view === 'home') {
-      document.getElementById('chatScreen').classList.remove('active');
-      clearInterval(pollInterval);
-    } else if (view === 'chat') {
-      document.getElementById('chatScreen').classList.add('active');
-    } else if (view === 'payment') {
-      document.getElementById('paymentModal').classList.add('active');
-    } else if (view === 'register') {
-      document.getElementById('registerModal').classList.add('active');
-    } else if (view === 'edit') {
-      document.getElementById('editModal').classList.add('active');
-    }
+  history.replaceState({view:'home'},'');
+  window.addEventListener('popstate',(e)=>{
+    const v=e.state?e.state.view:'home';
+    ['paymentModal','registerModal','editModal','chatScreen','adminInbox','adminChatScreen'].forEach(id=>document.getElementById(id).classList.remove('active'));
+    clearInterval(pollInterval); clearInterval(adminPoll);
+    if(v==='chat'){document.getElementById('chatScreen').classList.add('active');pollInterval=setInterval(fetchMessages,3000);}
+    else if(v==='payment'){document.getElementById('chatScreen').classList.add('active');document.getElementById('paymentModal').classList.add('active');}
+    else if(v==='register') document.getElementById('registerModal').classList.add('active');
+    else if(v==='edit') document.getElementById('editModal').classList.add('active');
+    else if(v==='inbox'){document.getElementById('adminInbox').classList.add('active');loadAdminInbox();}
+    else if(v==='adminchat'){document.getElementById('adminChatScreen').classList.add('active');adminPoll=setInterval(fetchAdminMsgs,3000);}
   });
 
-  document.getElementById('appTitle').addEventListener('click', () => {
-    tapCount++;
-    clearTimeout(tapTimer);
-    tapTimer = setTimeout(() => tapCount = 0, 1500);
-    if (tapCount >= 5) {
-      tapCount = 0;
-      const pin = prompt("Enter Admin PIN:");
-      if (pin) {
-        adminPin = pin;
-        document.body.classList.add('admin-mode');
-        alert("Admin Edit Mode ON! Ab upar Bulk Upload dikh raha hoga.");
-      }
-    }
+  document.getElementById('appTitle').addEventListener('click',()=>{
+    tapCount++;clearTimeout(tapTimer);tapTimer=setTimeout(()=>tapCount=0,1500);
+    if(tapCount>=5){tapCount=0;const p=prompt("Enter Admin PIN:");if(p){adminPin=p;document.body.classList.add('admin-mode');alert("Admin Mode ON!");}}
   });
 
-  function compressImage(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxW = 500;
-          const scale = img.width > maxW ? maxW / img.width : 1;
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.78));
-        };
-        img.onerror = reject;
-        img.src = e.target.result;
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
+  function setTab(t){
+    currentTab=t;
+    ['live','busy','offline'].forEach(x=>document.getElementById('tab-'+x).classList.toggle('active',x===t));
+    renderProfiles();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function playVoice(e,id){
+    e.stopPropagation();
+    const p=profiles.find(x=>x.profileId===id); if(!p||!p.voice)return;
+    if(currentAudio){currentAudio.pause();currentAudio=null;}
+    currentAudio=new Audio(p.voice); currentAudio.play();
+  }
+
+  function compressImage(file){
+    return new Promise((res,rej)=>{
+      const r=new FileReader();
+      r.onload=(e)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),s=img.width>600?600/img.width:1;c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8));};img.onerror=rej;img.src=e.target.result;};
+      r.onerror=rej;r.readAsDataURL(file);
     });
   }
 
-  async function handleBulkUpload(event) {
-    const files = Array.from(event.target.files || []);
-    if (!files.length) return;
-    let startId = parseInt(document.getElementById('bulkStartId').value, 10) || 1;
-    const statusEl = document.getElementById('bulkStatus');
-    let done = 0;
+  function fileToBase64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);});}
 
-    for (let i = 0; i < files.length; i++) {
-      const targetId = startId + i;
-      const p = profiles.find(x => x.profileId === targetId);
-      if (!p) break;
-
-      statusEl.innerText = `⏳ Uploading ${i + 1} / ${files.length} (Profile #${targetId})...`;
-      try {
-        const photoData = await compressImage(files[i]);
-        const res = await fetch('/api/profiles/update', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            pin: adminPin,
-            profileId: p.profileId,
-            name: p.name,
-            age: p.age,
-            city: p.city,
-            bio: p.bio,
-            rating: p.rating,
-            status: p.status,
-            photo: photoData
-          })
-        });
-        if (!res.ok) {
-          statusEl.innerText = "❌ Wrong PIN! Refresh karke sahi PIN daalo.";
-          return;
-        }
-        done++;
-      } catch (err) {
-        console.error(err);
-      }
+  async function handleBulkPhoto(ev){
+    const files=Array.from(ev.target.files||[]);if(!files.length)return;
+    let startId=parseInt(document.getElementById('bulkStartId').value,10)||1, done=0, st=document.getElementById('bulkStatus');
+    for(let i=0;i<files.length;i++){
+      const p=profiles.find(x=>x.profileId===startId+i);if(!p)break;
+      st.innerText=`⏳ Photo ${i+1}/${files.length} (#${p.profileId})...`;
+      const r=await fetch('/api/profiles/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:adminPin,profileId:p.profileId,photo:await compressImage(files[i])})});
+      if(!r.ok){st.innerText="❌ Wrong PIN!";return;} done++;
     }
-
-    statusEl.innerText = `✅ ${done} photos upload ho gayi! (Profile #${startId} se #${startId + done - 1})`;
-    document.getElementById('bulkStartId').value = Math.min(75, startId + done);
-    event.target.value = '';
-    loadProfiles();
+    st.innerText=`✅ ${done} photos uploaded!`; document.getElementById('bulkStartId').value=Math.min(75,startId+done); ev.target.value=''; loadProfiles();
   }
 
-  async function loadProfiles() {
-    const res = await fetch('/api/profiles');
-    const data = await res.json();
-    profiles = data.profiles || [];
-    document.getElementById('onlineBadge').innerText = data.busyMode ? '🟠 Busy' : '🟢 Live';
+  async function handleBulkAudio(ev){
+    const files=Array.from(ev.target.files||[]);if(!files.length)return;
+    let startId=parseInt(document.getElementById('bulkStartId').value,10)||1, done=0, st=document.getElementById('bulkStatus');
+    for(let i=0;i<files.length;i++){
+      const p=profiles.find(x=>x.profileId===startId+i);if(!p)break;
+      st.innerText=`⏳ Audio ${i+1}/${files.length} (#${p.profileId})...`;
+      const r=await fetch('/api/profiles/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:adminPin,profileId:p.profileId,voice:await fileToBase64(files[i])})});
+      if(!r.ok){st.innerText="❌ Wrong PIN!";return;} done++;
+    }
+    st.innerText=`✅ ${done} audios uploaded!`; document.getElementById('bulkStartId').value=Math.min(75,startId+done); ev.target.value=''; loadProfiles();
+  }
+
+  async function loadProfiles(){
+    const data=await (await fetch('/api/profiles')).json();
+    profiles=data.profiles||[];
+    document.getElementById('onlineBadge').innerText=data.busyMode?'🟠 Busy':'🟢 Live';
+    document.getElementById('cnt-live').innerText=profiles.filter(p=>p.status==='Live').length;
+    document.getElementById('cnt-busy').innerText=profiles.filter(p=>p.status.includes('Busy')).length;
+    document.getElementById('cnt-offline').innerText=profiles.filter(p=>p.status!=='Live'&&!p.status.includes('Busy')).length;
     renderProfiles();
   }
 
-  function renderProfiles() {
-    const grid = document.getElementById('profilesGrid');
-    grid.innerHTML = profiles.map(p => {
-      const stClass = p.status === 'Live' ? 'status-live' : (p.status.includes('Busy') ? 'status-busy' : 'status-seen');
-      return `
-        <div class="card">
-          <span class="status-pill ${stClass}">● ${p.status}</span>
-          <button class="edit-btn" onclick="openEdit(${p.profileId})">✏️ #${p.profileId}</button>
-          <img src="${p.photo}" alt="${p.name}" />
-          <div class="card-body">
-            <div class="card-title"><span>${p.name}, ${p.age}</span><span style="font-size:12px;color:#ff6b81;">❤️ ${p.rating}</span></div>
-            <div class="card-sub">📍 ${p.city}</div>
-            <div class="card-bio">${p.bio}</div>
-            <button class="chat-btn" onclick="openChat(${p.profileId})">Chat Now 💬</button>
-          </div>
-        </div>
-      `;
+  function renderProfiles(){
+    const filtered=profiles.filter(p=>{
+      if(currentTab==='live') return p.status==='Live';
+      if(currentTab==='busy') return p.status.includes('Busy');
+      return p.status!=='Live'&&!p.status.includes('Busy');
+    });
+    document.getElementById('profilesGrid').innerHTML=filtered.map(p=>{
+      const sc=p.status==='Live'?'status-live':(p.status.includes('Busy')?'status-busy':'status-seen');
+      return `<div class="card"><span class="status-pill ${sc}">● ${p.status}</span><button class="edit-btn" onclick="openEdit(${p.profileId})">✏️ #${p.profileId}</button>${p.voice?`<button class="voice-pill" onclick="playVoice(event,${p.profileId})">▶️ Voice Verified</button>`:''}<img src="${p.photo}"/><div class="card-body"><div class="card-title"><span>${p.name}, ${p.age}</span><span style="font-size:14px;color:#ff6b81">❤️ ${p.rating}</span></div><div class="card-sub">📍 ${p.city}</div><div class="card-bio">${p.bio}</div><button class="chat-btn" onclick="openChat(${p.profileId})">Chat Now 💬</button></div></div>`;
     }).join('');
   }
 
-  function openChat(profileId, fromRegister = false) {
-    activeGirl = profiles.find(p => p.profileId === profileId);
-    if (!user) {
-      document.getElementById('registerModal').classList.add('active');
-      history.pushState({ view: 'register' }, '');
-      return;
-    }
-    document.getElementById('chatAvatar').src = activeGirl.photo;
-    document.getElementById('chatName').innerText = activeGirl.name;
-    document.getElementById('chatStatus').innerText = activeGirl.status;
+  function openChat(id,fromReg=false){
+    activeGirl=profiles.find(p=>p.profileId===id);
+    if(!user){document.getElementById('registerModal').classList.add('active');history.pushState({view:'register'},'');return;}
+    document.getElementById('chatAvatar').src=activeGirl.photo;
+    document.getElementById('chatName').innerText=activeGirl.name;
+    document.getElementById('chatStatus').innerText=activeGirl.status;
     document.getElementById('chatScreen').classList.add('active');
-
-    if (fromRegister) {
-      history.replaceState({ view: 'chat' }, '');
-    } else if (!history.state || history.state.view !== 'chat') {
-      history.pushState({ view: 'chat' }, '');
-    }
-
-    fetchMessages();
-    clearInterval(pollInterval);
-    pollInterval = setInterval(fetchMessages, 3000);
+    if(fromReg) history.replaceState({view:'chat'},''); else history.pushState({view:'chat'},'');
+        fetchMessages(); clearInterval(pollInterval); pollInterval=setInterval(fetchMessages,3000);
   }
 
-  function closeChat() {
-    if (history.state && history.state.view === 'chat') {
-      history.back();
-    } else {
-      document.getElementById('chatScreen').classList.remove('active');
-      clearInterval(pollInterval);
-    }
-  }
+  function closeModal(type){if(history.state&&history.state.view===type)history.back();else document.getElementById(type+'Modal').classList.remove('active');}
 
-  function closeRegister() {
-    if (history.state && history.state.view === 'register') {
-      history.back();
-    } else {
-      document.getElementById('registerModal').classList.remove('active');
-    }
-  }
-
-  function closePayment() {
-    if (history.state && history.state.view === 'payment') {
-      history.back();
-    } else {
-      document.getElementById('paymentModal').classList.remove('active');
-    }
-  }
-
-  function closeEdit() {
-    if (history.state && history.state.view === 'edit') {
-      history.back();
-    } else {
-      document.getElementById('editModal').classList.remove('active');
-    }
-  }
-
-  async function registerUser() {
-    const name = document.getElementById('regName').value.trim();
-    const email = document.getElementById('regEmail').value.trim();
-    if (!name || !email) return alert("Please enter name and email.");
-    const res = await fetch('/api/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email })
-    });
-    user = await res.json();
-    localStorage.setItem('chatnow_user', JSON.stringify(user));
+  async function registerUser(){
+    const name=document.getElementById('regName').value.trim(), age=parseInt(document.getElementById('regAge').value,10);
+    if(!name) return alert("Enter your name."); if(!age||age<18) return alert("Only 18+ users allowed.");
+    user=await (await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,age})})).json();
+    localStorage.setItem('chatnow_user',JSON.stringify(user));
     document.getElementById('registerModal').classList.remove('active');
-    if (activeGirl) openChat(activeGirl.profileId, true);
+    if(activeGirl) openChat(activeGirl.profileId,true);
   }
 
-  async function fetchMessages() {
-    if (!user || !activeGirl) return;
-    const res = await fetch(`/api/chat/${user.userId}/${activeGirl.profileId}`);
-    if (!res.ok) return;
-    const data = await res.json();
-    if (data.blocked) {
-      document.getElementById('messagesBox').innerHTML = `<div class="msg girl">🚫 Your account has been blocked by admin.</div>`;
-      return;
-    }
-    const timerEl = document.getElementById('timerBadge');
-    if (data.expiresAt && data.expiresAt > data.now) {
-      const secLeft = Math.floor((data.expiresAt - data.now) / 1000);
-      const m = Math.floor(secLeft / 60);
-      const s = secLeft % 60;
-      timerEl.style.display = 'block';
-      timerEl.innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
-    } else {
-      timerEl.style.display = 'none';
-    }
-
-    const box = document.getElementById('messagesBox');
-    box.innerHTML = data.messages.map(m => `
-      <div class="msg ${m.sender}">
-        <div>${m.text}</div>
-        ${m.audio ? `<audio controls src="${m.audio}"></audio>` : ''}
-      </div>
-    `).join('');
-    box.scrollTop = box.scrollHeight;
+  async function fetchMessages(){
+    if(!user||!activeGirl)return;
+    const r=await fetch(`/api/chat/${user.userId}/${activeGirl.profileId}`); if(!r.ok)return;
+    const d=await r.json();
+    if(d.blocked){document.getElementById('messagesBox').innerHTML=`<div class="msg girl">🚫 Blocked by admin.</div>`;return;}
+    const t=document.getElementById('timerBadge');
+    if(d.expiresAt&&d.expiresAt>d.now){const s=Math.floor((d.expiresAt-d.now)/1000);t.style.display='block';t.innerText=`${Math.floor(s/60)}:${s%60<10?'0':''}${s%60}`;}else t.style.display='none';
+    const b=document.getElementById('messagesBox');
+    b.innerHTML=d.messages.map(m=>`<div class="msg ${m.sender}">${m.text?`<div>${m.text}</div>`:''}${m.image?`<img src="${m.image}"/>`:''}${m.audio?`<audio controls src="${m.audio}"></audio>`:''}</div>`).join('');
+    b.scrollTop=b.scrollHeight;
   }
 
-  async function sendMessage() {
-    const input = document.getElementById('msgInput');
-    const text = input.value.trim();
-    if (!text || !user || !activeGirl) return;
-    input.value = '';
-
-    const res = await fetch('/api/chat/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: user.userId, girlId: activeGirl.profileId, girlName: activeGirl.name, text })
-    });
-    const data = await res.json();
-    if (data.blocked) return alert("You are blocked.");
-    if (data.requirePayment) {
-      document.getElementById('paymentModal').classList.add('active');
-      history.pushState({ view: 'payment' }, '');
-      return;
-    }
+  async function sendMessage(){
+    const inp=document.getElementById('msgInput'), text=inp.value.trim();
+    if(!text||!user||!activeGirl)return; inp.value='';
+    const d=await (await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:user.userId,girlId:activeGirl.profileId,girlName:activeGirl.name,text})})).json();
+    if(d.blocked) return alert("You are blocked.");
+    if(d.requirePayment){document.getElementById('paymentModal').classList.add('active');history.pushState({view:'payment'},'');return;}
     fetchMessages();
   }
 
-  function uploadProof() {
-    const file = document.getElementById('proofInput').files[0];
-    if (!file) return alert("Please select a screenshot first.");
-    const btn = document.getElementById('uploadProofBtn');
-    btn.innerText = "Uploading...";
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const res = await fetch('/api/payment-proof', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: user.userId,
-          girlId: activeGirl.profileId,
-          girlName: activeGirl.name,
-          imageBase64: reader.result
-        })
-      });
-      btn.innerText = "Upload Screenshot";
-      if (res.ok) {
-        alert("✅ Screenshot sent! Wait 1 minute for admin approval.");
-        closePayment();
-      } else {
-        alert("❌ Upload failed. Try again.");
-      }
-    };
-    reader.readAsDataURL(file);
+  async function sendChatImage(ev){
+    const f=ev.target.files[0]; if(!f||!user||!activeGirl)return; ev.target.value='';
+    const d=await (await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:user.userId,girlId:activeGirl.profileId,girlName:activeGirl.name,image:await compressImage(f)})})).json();
+    if(d.blocked) return alert("You are blocked.");
+    if(d.requirePayment){document.getElementById('paymentModal').classList.add('active');history.pushState({view:'payment'},'');return;}
+    fetchMessages();
   }
 
-  function openEdit(profileId) {
-    const p = profiles.find(x => x.profileId === profileId);
-    document.getElementById('editId').value = p.profileId;
-    document.getElementById('editName').value = p.name;
-    document.getElementById('editAge').value = p.age;
-    document.getElementById('editCity').value = p.city;
-    document.getElementById('editBio').value = p.bio;
-    document.getElementById('editRating').value = p.rating;
-    document.getElementById('editStatus').value = p.status;
-    document.getElementById('editPhotoFile').value = '';
-    document.getElementById('editModal').classList.add('active');
-    history.pushState({ view: 'edit' }, '');
+  function uploadProof(){
+    const f=document.getElementById('proofInput').files[0]; if(!f)return alert("Select screenshot first.");
+    const btn=document.getElementById('uploadProofBtn'); btn.innerText="Uploading...";
+    const r=new FileReader();
+    r.onload=async()=>{
+      const res=await fetch('/api/payment-proof',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:user.userId,girlId:activeGirl.profileId,girlName:activeGirl.name,imageBase64:r.result})});
+      btn.innerText="Upload Screenshot";
+      if(res.ok){alert("✅ Screenshot sent! Wait 1 minute.");closeModal('payment');}else alert("❌ Upload failed.");
+    };
+    r.readAsDataURL(f);
   }
 
-  async function saveProfile() {
-    const id = Number(document.getElementById('editId').value);
-    const existing = profiles.find(x => x.profileId === id);
-    const file = document.getElementById('editPhotoFile').files[0];
+  function openAdminInbox(){document.getElementById('adminInbox').classList.add('active');history.pushState({view:'inbox'},'');loadAdminInbox();}
+  async function loadAdminInbox(){
+    const r=await fetch('/api/admin/chats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:adminPin})});
+    if(!r.ok) return alert("Wrong PIN!");
+    const d=await r.json();
+    document.getElementById('inboxList').innerHTML=d.chats.map(c=>{
+      const live=c.expiresAt>c.now?`<span style="color:#2ecc71;font-size:11px">● ${Math.ceil((c.expiresAt-c.now)/60000)}m left</span>`:`<span style="color:#aaa;font-size:11px">${c.blocked?'🚫 Blocked':'Expired'}</span>`;
+      return `<div class="inbox-item" onclick='openAdminChat(${JSON.stringify(c)})'><div><div style="font-weight:700;font-size:14px">${c.name} [ID:${c.userId}] → ${c.girlName}</div><div style="font-size:12px;color:#aaa;margin-top:3px">${c.lastText}</div></div>${live}</div>`;
+    }).join('')||'<p style="padding:20px;color:#aaa">No chats yet.</p>';
+  }
 
-    const sendUpdate = async (photoData) => {
-      const res = await fetch('/api/profiles/update', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          pin: adminPin,
-          profileId: id,
-          name: document.getElementById('editName').value,
-          age: document.getElementById('editAge').value,
-          city: document.getElementById('editCity').value,
-          bio: document.getElementById('editBio').value,
-          rating: document.getElementById('editRating').value,
-          status: document.getElementById('editStatus').value,
-          photo: photoData
-        })
-      });
-      if (res.ok) {
-        closeEdit();
-        loadProfiles();
-      } else {
-        alert("Wrong PIN or error saving!");
-      }
-    };
+  function openAdminChat(c){
+    activeAdminChat=c;
+    document.getElementById('acTitle').innerText=`${c.name} [ID:${c.userId}] → ${c.girlName}`;
+    document.getElementById('acSub').innerText=`Replying as ${c.girlName}`;
+    document.getElementById('adminChatScreen').classList.add('active');
+    history.pushState({view:'adminchat'},'');
+    fetchAdminMsgs(); clearInterval(adminPoll); adminPoll=setInterval(fetchAdminMsgs,3000);
+  }
 
-    if (file) {
-      const photoData = await compressImage(file);
-      sendUpdate(photoData);
-    } else {
-      sendUpdate(existing.photo);
-    }
+  async function fetchAdminMsgs(){
+    if(!activeAdminChat)return;
+    const r=await fetch(`/api/chat/${activeAdminChat.userId}/${activeAdminChat.girlId}`); if(!r.ok)return;
+    const d=await r.json(), b=document.getElementById('adminMsgsBox');
+    b.innerHTML=d.messages.map(m=>`<div class="msg ${m.sender==='girl'?'user':'girl'}">${m.text?`<div>${m.text}</div>`:''}${m.image?`<img src="${m.image}"/>`:''}${m.audio?`<audio controls src="${m.audio}"></audio>`:''}</div>`).join('');
+    b.scrollTop=b.scrollHeight;
+  }
+
+  async function sendAdminReply(){
+    const inp=document.getElementById('adminMsgInput'), text=inp.value.trim(); if(!text||!activeAdminChat)return; inp.value='';
+    await fetch('/api/admin/reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:adminPin,userId:activeAdminChat.userId,girlId:activeAdminChat.girlId,girlName:activeAdminChat.girlName,text})});
+    fetchAdminMsgs();
+  }
+
+  async function sendAdminImg(ev){
+    const f=ev.target.files[0]; if(!f||!activeAdminChat)return; ev.target.value='';
+    await fetch('/api/admin/reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:adminPin,userId:activeAdminChat.userId,girlId:activeAdminChat.girlId,girlName:activeAdminChat.girlName,image:await compressImage(f)})});
+    fetchAdminMsgs();
+  }
+
+  async function adminAct(action,mins){
+    if(!activeAdminChat)return;
+    await fetch('/api/admin/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:adminPin,userId:activeAdminChat.userId,action,mins})});
+    alert(action==='approve'?`✅ Approved for ${mins} min!`:'🚫 Blocked!'); fetchAdminMsgs();
+  }
+
+  function openEdit(id){
+    const p=profiles.find(x=>x.profileId===id);
+    ['Id','Name','Age','City','Bio','Rating','Status'].forEach(k=>document.getElementById('edit'+k).value=p[k==='Id'?'profileId':k.toLowerCase()]);
+    document.getElementById('editPhotoFile').value=''; document.getElementById('editModal').classList.add('active'); history.pushState({view:'edit'},'');
+  }
+
+  async function saveProfile(){
+    const id=Number(document.getElementById('editId').value), ex=profiles.find(x=>x.profileId===id), f=document.getElementById('editPhotoFile').files[0];
+    const photo=f?await compressImage(f):ex.photo;
+    const res=await fetch('/api/profiles/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:adminPin,profileId:id,name:document.getElementById('editName').value,age:document.getElementById('editAge').value,city:document.getElementById('editCity').value,bio:document.getElementById('editBio').value,rating:document.getElementById('editRating').value,status:document.getElementById('editStatus').value,photo})});
+    if(res.ok){closeModal('edit');loadProfiles();}else alert("Wrong PIN!");
   }
 
   loadProfiles();
