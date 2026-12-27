@@ -96,6 +96,21 @@ mongoose.connect(MONGODB_URI)
 // Har 40 minute mein status shuffle (55 compulsory Live)
 setInterval(shuffleStatuses, 40 * 60 * 1000);
 
+// Har 24 ghante mein har profile ki rating apne aap 3 ya 4 badhegi
+setInterval(async () => {
+  try {
+    const all = await Profile.find({}, 'profileId');
+    const ops = all.map(p => ({
+      updateOne: {
+        filter: { profileId: p.profileId },
+        update: { $inc: { rating: Math.random() > 0.5 ? 4 : 3 } }
+      }
+    }));
+    if (ops.length) await Profile.bulkWrite(ops);
+    console.log("❤️ Daily auto-rating updated (+3/+4)");
+  } catch (e) { console.error("Auto-rating error:", e.message); }
+}, 24 * 60 * 60 * 1000);
+
 const bot = new TelegramBot(BOT_TOKEN);
 app.post(`/bot${BOT_TOKEN}`, (req, res) => { bot.processUpdate(req.body); res.sendStatus(200); });
 
@@ -204,6 +219,17 @@ app.post('/api/profiles/update', async (req, res) => {
 
   const updated = await Profile.findOneAndUpdate({ profileId: Number(profileId) }, updateData, { new: true });
   res.json({ success: true, profile: updated });
+});
+
+app.post('/api/profiles/rate', async (req, res) => {
+  const { profileId } = req.body;
+  const updated = await Profile.findOneAndUpdate(
+    { profileId: Number(profileId) },
+    { $inc: { rating: 1 } },
+    { new: true }
+  );
+  if (!updated) return res.status(404).json({ error: 'Not found' });
+  res.json({ success: true, rating: updated.rating });
 });
 
 app.post('/api/admin/chats', async (req, res) => {
