@@ -30,6 +30,7 @@ const userSchema = new mongoose.Schema({
 const messageSchema = new mongoose.Schema({
   userId: Number, girlId: Number, sender: String, girlName: String,
   text: String, audio: String, image: String,
+  replyTo: { text: String, sender: String },
   createdAt: { type: Date, default: Date.now }
 });
 
@@ -52,7 +53,6 @@ async function shuffleStatuses() {
       return { updateOne: { filter: { profileId: id }, update: { status } } };
     });
     await Profile.bulkWrite(ops);
-    console.log("🔄 Status shuffled: 55 Live, 12 Busy, 8 Offline");
   } catch (e) { console.error("Shuffle error:", e.message); }
 }
 
@@ -93,22 +93,16 @@ mongoose.connect(MONGODB_URI)
   .then(() => { console.log("✅ MongoDB Connected"); ensureProfiles(); })
   .catch(err => console.error("❌ MongoDB Error:", err));
 
-// Har 40 minute mein status shuffle (55 compulsory Live)
 setInterval(shuffleStatuses, 40 * 60 * 1000);
 
-// Har 24 ghante mein har profile ki rating apne aap 3 ya 4 badhegi
 setInterval(async () => {
   try {
     const all = await Profile.find({}, 'profileId');
     const ops = all.map(p => ({
-      updateOne: {
-        filter: { profileId: p.profileId },
-        update: { $inc: { rating: Math.random() > 0.5 ? 4 : 3 } }
-      }
+      updateOne: { filter: { profileId: p.profileId }, update: { $inc: { rating: Math.random() > 0.5 ? 4 : 3 } } }
     }));
     if (ops.length) await Profile.bulkWrite(ops);
-    console.log("❤️ Daily auto-rating updated (+3/+4)");
-  } catch (e) { console.error("Auto-rating error:", e.message); }
+  } catch (e) {}
 }, 24 * 60 * 60 * 1000);
 
 const bot = new TelegramBot(BOT_TOKEN);
@@ -173,11 +167,11 @@ bot.on('message', async (msg) => {
   }
   if (msg.reply_to_message) {
     const refText = msg.reply_to_message.text || msg.reply_to_message.caption || "";
-    const match = refText.match(/\[ID:\s*(\d+)\]/);
-    if (!match) return;
+    const match = refText.match(/(?:\[ID:|ID:)\s*(\d+)/);
+    if (!match) return bot.sendMessage(ADMIN_ID, "⚠️ Is message mein User ID nahi mili. User ke message par swipe-reply karo.");
     const uid = Number(match[1]);
     const user = await UserSession.findOne({ userId: uid });
-    if (!user) return;
+    if (!user) return bot.sendMessage(ADMIN_ID, `❌ User [ID: ${uid}] nahi mila.`);
     if (msg.text) {
       await Message.create({ userId: uid, girlId: user.activeGirlId || 1, sender: 'girl', girlName: user.activeGirlName || 'Girl', text: msg.text });
       bot.sendMessage(ADMIN_ID, `✔️ Sent to [ID: ${uid}] as ${user.activeGirlName || 'Girl'}`);
@@ -216,18 +210,12 @@ app.post('/api/profiles/update', async (req, res) => {
   if (status !== undefined) updateData.status = status;
   if (photo !== undefined) updateData.photo = photo;
   if (voice !== undefined) updateData.voice = voice;
-
   const updated = await Profile.findOneAndUpdate({ profileId: Number(profileId) }, updateData, { new: true });
   res.json({ success: true, profile: updated });
 });
 
 app.post('/api/profiles/rate', async (req, res) => {
-  const { profileId } = req.body;
-  const updated = await Profile.findOneAndUpdate(
-    { profileId: Number(profileId) },
-    { $inc: { rating: 1 } },
-    { new: true }
-  );
+  const updated = await Profile.findOneAndUpdate({ profileId: Number(req.body.profileId) }, { $inc: { rating: 1 } }, { new: true });
   if (!updated) return res.status(404).json({ error: 'Not found' });
   res.json({ success: true, rating: updated.rating });
 });
@@ -248,9 +236,9 @@ app.post('/api/admin/chats', async (req, res) => {
 });
 
 app.post('/api/admin/reply', async (req, res) => {
-  const { pin, userId, girlId, girlName, text, image } = req.body;
+  const { pin, userId, girlId, girlName, text, image, replyTo } = req.body;
   if (pin !== ADMIN_PIN) return res.status(403).json({ error: 'Wrong PIN' });
-  await Message.create({ userId: Number(userId), girlId: Number(girlId), sender: 'girl', girlName, text: text || '', image: image || '' });
+  await Message.create({ userId: Number(userId), girlId: Number(girlId), sender: 'girl', girlName, text: text || '', image: image || '', replyTo: replyTo || undefined });
   await UserSession.findOneAndUpdate({ userId: Number(userId) }, { lastActive: new Date() });
   res.json({ success: true });
 });
@@ -268,7 +256,7 @@ app.post('/api/register', async (req, res) => {
   const lastUser = await UserSession.findOne().sort({ userId: -1 });
   const nextId = lastUser ? lastUser.userId + 1 : 101;
   const user = await UserSession.create({ userId: nextId, name, age: Number(age) || 18, lastActive: new Date() });
-  bot.sendMessage(ADMIN_ID, `❤️ <b>New User Joined!</b>\n🆔 ID: <code>${nextId}</code>\n👤 Name: ${name}\n🎂 Age: ${user.age}`, { parse_mode: 'HTML' }).catch(() => {});
+  bot.sendMessage(ADMIN_ID, `❤️ <b>New User Joined!</b>\n🆔 [ID: ${nextId}]\n👤 Name: ${name}\n🎂 Age: ${user.age}`, { parse_mode: 'HTML' }).catch(() => {});
   res.json({ userId: user.userId, name: user.name, age: user.age, blocked: false, expiresAt: 0 });
 });
 
@@ -280,7 +268,7 @@ app.get('/api/chat/:userId/:girlId', async (req, res) => {
 });
 
 app.post('/api/chat/send', async (req, res) => {
-  const { userId, girlId, girlName, text, image } = req.body;
+  const { userId, girlId, girlName, text, image, replyTo } = req.body;
   const user = await UserSession.findOne({ userId: Number(userId) });
   if (!user) return res.status(404).json({ error: 'User not found' });
   if (user.blocked) return res.json({ blocked: true });
@@ -290,7 +278,7 @@ app.post('/api/chat/send', async (req, res) => {
 
   if (!user.expiresAt || user.expiresAt < Date.now()) return res.json({ requirePayment: true });
 
-  await Message.create({ userId: user.userId, girlId: Number(girlId), sender: 'user', girlName, text: text || '', image: image || '' });
+  await Message.create({ userId: user.userId, girlId: Number(girlId), sender: 'user', girlName, text: text || '', image: image || '', replyTo: replyTo || undefined });
 
   if (image) {
     const buffer = Buffer.from(image.replace(/^data:[^;]+;base64,/, ""), 'base64');
