@@ -196,21 +196,20 @@
 </div>
 
 <script>
-  let profiles=[], currentTab='live', user=JSON.parse(localStorage.getItem('chatnow_user')||'null'), activeGirl=null, pollInterval=null, adminPin=null, tapCount=0, tapTimer=null, activeAdminChat=null, adminPoll=null, currentAudio=null, userReply=null, adminReply=null, hadActiveTime=false;
+  let profiles=[], currentTab='live', user=JSON.parse(localStorage.getItem('chatnow_user')||'null'), activeGirl=null, pollInterval=null, adminPin=null, tapCount=0, tapTimer=null, activeAdminChat=null, adminPoll=null, currentAudio=null, userReply=null, adminReply=null, hadActiveTime=false, imgBust=Date.now(), adminChats=[];
+  const CHAT_TTL_MS=60*60*1000, buyers=["Rahul","Suresh","Prakash","Salim","Amit","Vikram","Rohit","Deepak","Arjun","Karan","Imran","Manish","Nikhil","Ajay"], minsList=[5,10,15,30,60];
+  let tickStep=0, liveCount=72, trend=1, lastUserMsgId='', lastAdminMsgId='', userFetching=false, adminFetching=false, chatExpiresAt=0, serverOffset=0, pruneTick=0;
+  const seenUserIds=new Set(), seenAdminIds=new Set(), esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-  const buyers=["Rahul","Suresh","Prakash","Salim","Amit","Vikram","Rohit","Deepak","Arjun","Karan","Imran","Manish","Nikhil","Ajay"];
-  const minsList=[5,10,15,30,60];
-  let tickStep=0, liveCount=72, trend=1;
   document.getElementById('liveTicker').innerText=`🟢 ${liveCount} people chatting right now`;
-
   setInterval(()=>{
     const el=document.getElementById('liveTicker'); tickStep++;
     if(tickStep%4===0){
       el.className='ticker buy';
       el.innerText=`⚡ ${buyers[Math.floor(Math.random()*buyers.length)]} just bought for ${minsList[Math.floor(Math.random()*minsList.length)]} min`;
     }else{
-      if(trend===1 && tickStep%8===0){liveCount+=Math.random()>0.7?2:1; if(liveCount>=93) trend=-1;}
-      else if(trend===-1 && tickStep%14===0){liveCount-=1; if(liveCount<=67) trend=1;}
+      if(trend===1&&tickStep%8===0){liveCount+=Math.random()>0.7?2:1;if(liveCount>=93)trend=-1;}
+      else if(trend===-1&&tickStep%14===0){liveCount-=1;if(liveCount<=67)trend=1;}
       el.className='ticker';
       el.innerText=`🟢 ${liveCount} people chatting right now`;
     }
@@ -235,11 +234,8 @@
   });
 
   function setTab(t){currentTab=t;['live','busy','offline'].forEach(x=>document.getElementById('tab-'+x).classList.toggle('active',x===t));renderProfiles();window.scrollTo({top:0,behavior:'smooth'});}
-
   function playVoice(e,id){e.stopPropagation();const p=profiles.find(x=>x.profileId===id);if(!p||!p.voice)return;if(currentAudio){currentAudio.pause();currentAudio=null;}currentAudio=new Audio(p.voice);currentAudio.play();}
-
   function compressImage(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=(e)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),s=img.width>600?600/img.width:1;c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8));};img.onerror=rej;img.src=e.target.result;};r.onerror=rej;r.readAsDataURL(file);});}
-
   function fileToBase64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);});}
 
   async function handleBulkPhoto(ev){
@@ -251,7 +247,7 @@
       const r=await fetch('/api/profiles/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:adminPin,profileId:p.profileId,photo:await compressImage(files[i])})});
       if(!r.ok){st.innerText="❌ Wrong PIN!";return;} done++;
     }
-    st.innerText=`✅ ${done} photos uploaded!`; document.getElementById('bulkStartId').value=Math.min(75,startId+done); ev.target.value=''; loadProfiles();
+    st.innerText=`✅ ${done} photos uploaded!`; document.getElementById('bulkStartId').value=Math.min(75,startId+done); ev.target.value=''; imgBust=Date.now(); loadProfiles();
   }
 
   async function handleBulkAudio(ev){
@@ -273,18 +269,61 @@
     renderProfiles();
   }
 
-  function renderProfiles(){
+    function renderProfiles(){
     const filtered=profiles.filter(p=>currentTab==='live'?p.status==='Live':(currentTab==='busy'?p.status.includes('Busy'):(p.status!=='Live'&&!p.status.includes('Busy'))));
     document.getElementById('profilesGrid').innerHTML=filtered.map(p=>{
       const sc=p.status==='Live'?'status-live':(p.status.includes('Busy')?'status-busy':'status-seen');
-        return `<div class="card"><span class="status-pill ${sc}">● ${p.status}</span><button class="edit-btn" onclick="openEdit(${p.profileId})">✏️ #${p.profileId}</button>${p.voice?`<button class="voice-pill" onclick="playVoice(event,${p.profileId})">▶️ Voice Verified</button>`:''}<img src="${p.photo}"/><div class="card-body"><div class="card-title"><span>${p.name}, ${p.age}</span><span style="font-size:14px;color:#ff6b81">❤️ ${p.rating}</span></div><div class="card-sub">📍 ${p.city}</div><div class="card-bio">${p.bio}</div><button class="chat-btn" onclick="openChat(${p.profileId})">Chat Now 💬</button></div></div>`;
+      return `<div class="card"><span class="status-pill ${sc}">● ${esc(p.status)}</span><button class="edit-btn" onclick="openEdit(${p.profileId})">✏️ #${p.profileId}</button>${p.voice?`<button class="voice-pill" onclick="playVoice(event,${p.profileId})">▶️ Voice Verified</button>`:''}<img src="${p.photo}?v=${imgBust}" loading="lazy"/><div class="card-body"><div class="card-title"><span>${esc(p.name)}, ${p.age}</span><span style="font-size:14px;color:#ff6b81">❤️ ${p.rating}</span></div><div class="card-sub">📍 ${esc(p.city)}</div><div class="card-bio">${esc(p.bio)}</div><button class="chat-btn" onclick="openChat(${p.profileId})">Chat Now 💬</button></div></div>`;
     }).join('');
   }
-
+  function resetUserChat(){lastUserMsgId='';seenUserIds.clear();chatExpiresAt=0;hadActiveTime=false;const b=document.getElementById('messagesBox');b.innerHTML='';b.dataset.blocked='';}
+  function resetAdminChat(){lastAdminMsgId='';seenAdminIds.clear();document.getElementById('adminMsgsBox').innerHTML='';}
+  function pruneExpiredMsgs(boxId,seenSet){
+    const b=document.getElementById(boxId);if(!b)return;
+    const cutoff=Date.now()+serverOffset-CHAT_TTL_MS;
+    b.querySelectorAll('.msg[data-ts]').forEach(el=>{if(Number(el.dataset.ts)<=cutoff){if(el.dataset.mid)seenSet.delete(el.dataset.mid);el.remove();}});
+  }
+  function buildMsgEl(m,mode){
+    const div=document.createElement('div');
+    div.className='msg '+(mode==='admin'?(m.sender==='girl'?'user':'girl'):m.sender);
+    div.dataset.ts=m.createdAt?new Date(m.createdAt).getTime():(Date.now()+serverOffset);
+    div.dataset.mid=m._id||'';
+    div.onclick=()=>setReply(mode,m.sender,m.text||'Photo');
+    if(m.replyTo&&m.replyTo.text){const q=document.createElement('div');q.className='reply-quote';q.textContent=m.replyTo.text;div.appendChild(q);}
+    if(m.text){const tx=document.createElement('div');tx.textContent=m.text;div.appendChild(tx);}
+    if(m.image){const img=document.createElement('img');img.src=m.image;img.loading='lazy';div.appendChild(img);}
+    if(m.audio){const au=document.createElement('audio');au.controls=true;au.src=m.audio;div.appendChild(au);}
+    return div;
+  }
+  function updateTimerUI(){
+    pruneTick++;
+    if(pruneTick%5===0){pruneExpiredMsgs('messagesBox',seenUserIds);pruneExpiredMsgs('adminMsgsBox',seenAdminIds);}
+    if(!document.getElementById('chatScreen').classList.contains('active')) return;
+    const t=document.getElementById('timerBadge'), now=Date.now()+serverOffset;
+    if(chatExpiresAt&&chatExpiresAt>now){
+      hadActiveTime=true;
+      const s=Math.ceil((chatExpiresAt-now)/1000);
+      t.style.display='block';
+      t.innerText=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+      t.classList.toggle('timer-warn',s<=30);
+    }else{
+      t.style.display='none'; t.classList.remove('timer-warn');
+      if(hadActiveTime){
+        hadActiveTime=false; chatExpiresAt=0;
+        document.querySelector('#paymentModal h2').innerText="⏳ Time Over! Chat Continue Rakhe ❤️";
+        if(!document.getElementById('paymentModal').classList.contains('active')){
+          document.getElementById('paymentModal').classList.add('active');
+          history.pushState({view:'payment'},'');
+        }
+      }
+    }
+  }
+  setInterval(updateTimerUI,1000);
   function openChat(id,fromReg=false){
     activeGirl=profiles.find(p=>p.profileId===id);
     if(!user){document.getElementById('registerModal').classList.add('active');history.pushState({view:'register'},'');return;}
-    document.getElementById('chatAvatar').src=activeGirl.photo;
+    resetUserChat();
+    document.getElementById('chatAvatar').src=`${activeGirl.photo}?v=${imgBust}`;
     document.getElementById('chatName').innerText=activeGirl.name;
     document.getElementById('chatStatus').innerText=activeGirl.status;
     document.getElementById('chatScreen').classList.add('active');
@@ -292,9 +331,7 @@
     if(fromReg) history.replaceState({view:'chat'},''); else history.pushState({view:'chat'},'');
     fetchMessages(); clearInterval(pollInterval); pollInterval=setInterval(fetchMessages,3000);
   }
-
   function closeModal(type){if(history.state&&history.state.view===type)history.back();else document.getElementById(type+'Modal').classList.remove('active');}
-
   async function registerUser(){
     const name=document.getElementById('regName').value.trim(), age=parseInt(document.getElementById('regAge').value,10);
     if(!name) return alert("Enter your name."); if(!age||age<18) return alert("Only 18+ users allowed.");
@@ -303,7 +340,6 @@
     document.getElementById('registerModal').classList.remove('active');
     if(activeGirl) openChat(activeGirl.profileId,true);
   }
-
   function setReply(mode,sender,text){
     const clean=(text||'🖼️ Photo').slice(0,60);
     if(mode==='user'){userReply={sender,text:clean};document.getElementById('userReplyText').innerText=`↩️ ${clean}`;document.getElementById('userReplyBar').classList.add('active');document.getElementById('msgInput').focus();}
@@ -313,34 +349,30 @@
     if(mode==='user'){userReply=null;document.getElementById('userReplyBar').classList.remove('active');}
     else{adminReply=null;document.getElementById('adminReplyBar').classList.remove('active');}
   }
-
   async function fetchMessages(){
-    if(!user||!activeGirl)return;
-    const r=await fetch(`/api/chat/${user.userId}/${activeGirl.profileId}`); if(!r.ok)return;
-    const d=await r.json();
-    if(d.blocked){document.getElementById('messagesBox').innerHTML=`<div class="msg girl">🚫 Blocked by admin.</div>`;return;}
-    const t=document.getElementById('timerBadge');
-    if(d.expiresAt&&d.expiresAt>d.now){
-      hadActiveTime=true;
-      const s=Math.floor((d.expiresAt-d.now)/1000);
-      t.style.display='block';
-      t.innerText=`${Math.floor(s/60)}:${s%60<10?'0':''}${s%60}`;
-      t.classList.toggle('timer-warn',s<=30);
-    }else{
-      t.style.display='none';
-      t.classList.remove('timer-warn');
-      if(hadActiveTime){
-        hadActiveTime=false;
-        document.querySelector('#paymentModal h2').innerText="⏳ Time Over! Chat Continue Rakhe ❤️";
-        document.getElementById('paymentModal').classList.add('active');
-        history.pushState({view:'payment'},'');
+    if(!user||!activeGirl||userFetching||document.hidden||!document.getElementById('chatScreen').classList.contains('active')) return;
+    userFetching=true; const curGirlId=activeGirl.profileId;
+    try{
+      const qs=lastUserMsgId?`?after=${lastUserMsgId}`:'';
+      const r=await fetch(`/api/chat/${user.userId}/${curGirlId}${qs}`); if(!r.ok) return;
+      const d=await r.json(); if(!activeGirl||activeGirl.profileId!==curGirlId) return;
+      const b=document.getElementById('messagesBox');
+      if(d.blocked){chatExpiresAt=0;hadActiveTime=false;updateTimerUI();if(b.dataset.blocked!=='1'){b.dataset.blocked='1';b.innerHTML='<div class="msg girl">🚫 Blocked by admin.</div>';}return;}
+      if(b.dataset.blocked==='1'){b.dataset.blocked='';b.innerHTML='';seenUserIds.clear();lastUserMsgId='';}
+      serverOffset=d.now-Date.now(); chatExpiresAt=d.expiresAt||0; updateTimerUI();
+      if(d.messages&&d.messages.length){
+        const cutoff=Date.now()+serverOffset-CHAT_TTL_MS, nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120||!lastUserMsgId;
+        d.messages.forEach(m=>{
+          if(seenUserIds.has(m._id)) return;
+          lastUserMsgId=m._id;
+          const ts=m.createdAt?new Date(m.createdAt).getTime():(Date.now()+serverOffset);
+          if(ts<=cutoff) return;
+          seenUserIds.add(m._id); b.appendChild(buildMsgEl(m,'user'));
+        });
+        if(nearBottom) b.scrollTop=b.scrollHeight;
       }
-    }
-    const b=document.getElementById('messagesBox');
-    b.innerHTML=d.messages.map(m=>`<div class="msg ${m.sender}" onclick="setReply('user','${m.sender}',\`${(m.text||'Photo').replace(/[`"']/g,'')}\`)">${m.replyTo&&m.replyTo.text?`<div class="reply-quote">${m.replyTo.text}</div>`:''}${m.text?`<div>${m.text}</div>`:''}${m.image?`<img src="${m.image}"/>`:''}${m.audio?`<audio controls src="${m.audio}"></audio>`:''}</div>`).join('');
-    b.scrollTop=b.scrollHeight;
+    }catch(e){}finally{userFetching=false;}
   }
-
   async function sendMessage(){
     const inp=document.getElementById('msgInput'), text=inp.value.trim();
     if(!text||!user||!activeGirl)return; inp.value='';
@@ -350,7 +382,6 @@
     if(d.requirePayment){document.querySelector('#paymentModal h2').innerText="Unlock Live Chat 🔓";document.getElementById('paymentModal').classList.add('active');history.pushState({view:'payment'},'');return;}
     fetchMessages();
   }
-
   async function sendChatImage(ev){
     const f=ev.target.files[0]; if(!f||!user||!activeGirl)return; ev.target.value='';
     const d=await (await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:user.userId,girlId:activeGirl.profileId,girlName:activeGirl.name,image:await compressImage(f),replyTo:userReply})})).json();
@@ -359,7 +390,6 @@
     if(d.requirePayment){document.querySelector('#paymentModal h2').innerText="Unlock Live Chat 🔓";document.getElementById('paymentModal').classList.add('active');history.pushState({view:'payment'},'');return;}
     fetchMessages();
   }
-
   async function rateGirl(){
     if(!activeGirl) return;
     let rated=JSON.parse(localStorage.getItem('rated_girls')||'[]');
@@ -367,7 +397,6 @@
     const r=await fetch('/api/profiles/rate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profileId:activeGirl.profileId})});
     if(r.ok){const d=await r.json();activeGirl.rating=d.rating;rated.push(activeGirl.profileId);localStorage.setItem('rated_girls',JSON.stringify(rated));renderProfiles();alert(`❤️ Rated ${activeGirl.name}! Total Likes: ${d.rating}`);}
   }
-
   function uploadProof(){
     const f=document.getElementById('proofInput').files[0]; if(!f)return alert("Select screenshot first.");
     const btn=document.getElementById('uploadProofBtn'); btn.innerText="Uploading...";
@@ -379,74 +408,80 @@
     };
     r.readAsDataURL(f);
   }
-
   function openAdminInbox(){document.getElementById('adminInbox').classList.add('active');history.pushState({view:'inbox'},'');loadAdminInbox();}
   async function loadAdminInbox(){
     const r=await fetch('/api/admin/chats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:adminPin})});
     if(!r.ok) return alert("Wrong PIN!");
-    const d=await r.json();
-    document.getElementById('inboxList').innerHTML=d.chats.map(c=>{
+    const d=await r.json(); adminChats=d.chats||[];
+    document.getElementById('inboxList').innerHTML=adminChats.map((c,i)=>{
       const live=c.expiresAt>c.now?`<span style="color:#2ecc71;font-size:11px">● ${Math.ceil((c.expiresAt-c.now)/60000)}m left</span>`:`<span style="color:#aaa;font-size:11px">${c.blocked?'🚫 Blocked':'Expired'}</span>`;
-      return `<div class="inbox-item" onclick='openAdminChat(${JSON.stringify(c)})'><div><div style="font-weight:700;font-size:14px">${c.name} [ID:${c.userId}] → ${c.girlName}</div><div style="font-size:12px;color:#aaa;margin-top:3px">${c.lastText}</div></div>${live}</div>`;
+      return `<div class="inbox-item" onclick="openAdminChat(${i})"><div><div style="font-weight:700;font-size:14px">${esc(c.name)} [ID:${c.userId}] → ${esc(c.girlName)}</div><div style="font-size:12px;color:#aaa;margin-top:3px">${esc(c.lastText)}</div></div>${live}</div>`;
     }).join('')||'<p style="padding:20px;color:#aaa">No chats yet.</p>';
   }
-
-  function openAdminChat(c){
-    activeAdminChat=c;
-    document.getElementById('acTitle').innerText=`${c.name} [ID:${c.userId}] → ${c.girlName}`;
-    document.getElementById('acSub').innerText=`Replying as ${c.girlName}`;
+  function openAdminChat(i){
+    activeAdminChat=adminChats[i]; if(!activeAdminChat) return;
+    resetAdminChat();
+    document.getElementById('acTitle').innerText=`${activeAdminChat.name} [ID:${activeAdminChat.userId}] → ${activeAdminChat.girlName}`;
+    document.getElementById('acSub').innerText=`Replying as ${activeAdminChat.girlName}`;
     document.getElementById('adminChatScreen').classList.add('active');
-    clearReply('admin');
-    history.pushState({view:'adminchat'},'');
+    clearReply('admin'); history.pushState({view:'adminchat'},'');
     fetchAdminMsgs(); clearInterval(adminPoll); adminPoll=setInterval(fetchAdminMsgs,3000);
   }
-
   async function fetchAdminMsgs(){
-    if(!activeAdminChat)return;
-    const r=await fetch(`/api/chat/${activeAdminChat.userId}/${activeAdminChat.girlId}`); if(!r.ok)return;
-    const d=await r.json(), b=document.getElementById('adminMsgsBox');
-    b.innerHTML=d.messages.map(m=>`<div class="msg ${m.sender==='girl'?'user':'girl'}" onclick="setReply('admin','${m.sender}',\`${(m.text||'Photo').replace(/[`"']/g,'')}\`)">${m.replyTo&&m.replyTo.text?`<div class="reply-quote">${m.replyTo.text}</div>`:''}${m.text?`<div>${m.text}</div>`:''}${m.image?`<img src="${m.image}"/>`:''}${m.audio?`<audio controls src="${m.audio}"></audio>`:''}</div>`).join('');
-    b.scrollTop=b.scrollHeight;
+    if(!activeAdminChat||adminFetching||document.hidden||!document.getElementById('adminChatScreen').classList.contains('active')) return;
+    adminFetching=true; const curUid=activeAdminChat.userId, curGid=activeAdminChat.girlId;
+    try{
+      const qs=lastAdminMsgId?`?after=${lastAdminMsgId}`:'';
+      const r=await fetch(`/api/chat/${curUid}/${curGid}${qs}`); if(!r.ok) return;
+      const d=await r.json(); if(!activeAdminChat||activeAdminChat.userId!==curUid||activeAdminChat.girlId!==curGid) return;
+      serverOffset=d.now-Date.now();
+      const b=document.getElementById('adminMsgsBox');
+      if(d.messages&&d.messages.length){
+        const cutoff=Date.now()+serverOffset-CHAT_TTL_MS, nearBottom=b.scrollHeight-b.scrollTop-b.clientHeight<120||!lastAdminMsgId;
+        d.messages.forEach(m=>{
+          if(seenAdminIds.has(m._id)) return;
+          lastAdminMsgId=m._id;
+          const ts=m.createdAt?new Date(m.createdAt).getTime():(Date.now()+serverOffset);
+          if(ts<=cutoff) return;
+          seenAdminIds.add(m._id); b.appendChild(buildMsgEl(m,'admin'));
+        });
+        if(nearBottom) b.scrollTop=b.scrollHeight;
+      }
+    }catch(e){}finally{adminFetching=false;}
   }
-
   async function sendAdminReply(){
     const inp=document.getElementById('adminMsgInput'), text=inp.value.trim(); if(!text||!activeAdminChat)return; inp.value='';
     await fetch('/api/admin/reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:adminPin,userId:activeAdminChat.userId,girlId:activeAdminChat.girlId,girlName:activeAdminChat.girlName,text,replyTo:adminReply})});
     clearReply('admin'); fetchAdminMsgs();
   }
-
   async function sendAdminImg(ev){
     const f=ev.target.files[0]; if(!f||!activeAdminChat)return; ev.target.value='';
     await fetch('/api/admin/reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:adminPin,userId:activeAdminChat.userId,girlId:activeAdminChat.girlId,girlName:activeAdminChat.girlName,image:await compressImage(f),replyTo:adminReply})});
     clearReply('admin'); fetchAdminMsgs();
   }
-
   async function adminAct(action,mins){
     if(!activeAdminChat)return;
     await fetch('/api/admin/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:adminPin,userId:activeAdminChat.userId,action,mins})});
     alert(action==='approve'?`✅ Approved for ${mins} min!`:'🚫 Blocked!'); fetchAdminMsgs();
   }
-
   function openEdit(id){
     const p=profiles.find(x=>x.profileId===id);
     ['Id','Name','Age','City','Bio','Rating','Status'].forEach(k=>document.getElementById('edit'+k).value=p[k==='Id'?'profileId':k.toLowerCase()]);
     document.getElementById('editPhotoFile').value=''; document.getElementById('editModal').classList.add('active'); history.pushState({view:'edit'},'');
   }
-
   async function saveProfile(){
-    const id=Number(document.getElementById('editId').value), ex=profiles.find(x=>x.profileId===id), f=document.getElementById('editPhotoFile').files[0];
-    const photo=f?await compressImage(f):ex.photo;
-    const res=await fetch('/api/profiles/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:adminPin,profileId:id,name:document.getElementById('editName').value,age:document.getElementById('editAge').value,city:document.getElementById('editCity').value,bio:document.getElementById('editBio').value,rating:document.getElementById('editRating').value,status:document.getElementById('editStatus').value,photo})});
-    if(res.ok){closeModal('edit');loadProfiles();}else alert("Wrong PIN!");
+    const id=Number(document.getElementById('editId').value), f=document.getElementById('editPhotoFile').files[0];
+    const body={pin:adminPin,profileId:id,name:document.getElementById('editName').value,age:document.getElementById('editAge').value,city:document.getElementById('editCity').value,bio:document.getElementById('editBio').value,rating:document.getElementById('editRating').value,status:document.getElementById('editStatus').value};
+    if(f) body.photo=await compressImage(f);
+    const res=await fetch('/api/profiles/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(res.ok){if(f)imgBust=Date.now();closeModal('edit');loadProfiles();}else alert("Wrong PIN!");
   }
-
   document.addEventListener('contextmenu',e=>e.preventDefault());
   document.addEventListener('copy',e=>e.preventDefault());
   document.addEventListener('keydown',e=>{if(e.key==='PrintScreen'||(e.ctrlKey&&['s','p','u','c'].includes(e.key.toLowerCase()))){e.preventDefault();document.body.classList.add('privacy-blur');setTimeout(()=>document.body.classList.remove('privacy-blur'),2000);}});
   window.addEventListener('blur',()=>document.body.classList.add('privacy-blur'));
   window.addEventListener('focus',()=>document.body.classList.remove('privacy-blur'));
   document.addEventListener('visibilitychange',()=>document.body.classList.toggle('privacy-blur',document.hidden));
-
   loadProfiles();
 </script>
 </body>
