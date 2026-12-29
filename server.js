@@ -12,6 +12,9 @@ const BOT_TOKEN = (process.env.BOT_TOKEN || '9233588941:AAExCKc9KZjK-UDspUNwIWRU
 const ADMIN_ID = (process.env.ADMIN_ID || '8516187208').trim();
 const ADMIN_PIN = (process.env.ADMIN_PIN || '1234').trim();
 const APP_URL = (process.env.RENDER_EXTERNAL_URL || 'https://chat-now-app-zttg.onrender.com').replace(/\/$/, '');
+const CHAT_TTL_MS = 60 * 60 * 1000;
+
+const escHtml = (s) => String(s || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
 const profileSchema = new mongoose.Schema({
   profileId: { type: Number, unique: true },
@@ -30,9 +33,12 @@ const userSchema = new mongoose.Schema({
 const messageSchema = new mongoose.Schema({
   userId: Number, girlId: Number, sender: String, girlName: String,
   text: String, audio: String, image: String,
+  tgMessageId: Number,
   replyTo: { text: String, sender: String },
   createdAt: { type: Date, default: Date.now }
 });
+messageSchema.index({ userId: 1, girlId: 1, _id: 1 });
+messageSchema.index({ createdAt: 1 }, { expireAfterSeconds: 3900 });
 
 const Profile = mongoose.model('Profile', profileSchema);
 const UserSession = mongoose.model('UserSession', userSchema);
@@ -43,7 +49,7 @@ let pendingApproveUserId = null;
 
 async function shuffleStatuses() {
   try {
-    const all = await Profile.find({}, 'profileId');
+    const all = await Profile.find({}, 'profileId').lean();
     if (!all.length) return;
     const ids = all.map(p => p.profileId).sort(() => Math.random() - 0.5);
     const ops = ids.map((id, idx) => {
@@ -97,7 +103,7 @@ setInterval(shuffleStatuses, 40 * 60 * 1000);
 
 setInterval(async () => {
   try {
-    const all = await Profile.find({}, 'profileId');
+    const all = await Profile.find({}, 'profileId').lean();
     const ops = all.map(p => ({
       updateOne: { filter: { profileId: p.profileId }, update: { $inc: { rating: Math.random() > 0.5 ? 4 : 3 } } }
     }));
@@ -108,6 +114,19 @@ setInterval(async () => {
 const bot = new TelegramBot(BOT_TOKEN);
 app.post(`/bot${BOT_TOKEN}`, (req, res) => { bot.processUpdate(req.body); res.sendStatus(200); });
 
+async function cleanupExpiredMessages() {
+  try {
+    const cutoff = new Date(Date.now() - CHAT_TTL_MS);
+    const expired = await Message.find({ createdAt: { $lte: cutoff } }, '_id tgMessageId').limit(200).lean();
+    if (!expired.length) return;
+    await Promise.all(
+      expired.filter(m => m.tgMessageId).map(m => bot.deleteMessage(ADMIN_ID, m.tgMessageId).catch(() => {}))
+    );
+    await Message.deleteMany({ _id: { $in: expired.map(m => m._id) } });
+  } catch (e) { console.error("Cleanup error:", e.message); }
+}
+setInterval(cleanupExpiredMessages, 60 * 1000);
+
 async function approveUser(uid, mins, notifyTg = true) {
   const expiresAt = Date.now() + mins * 60 * 1000;
   const user = await UserSession.findOneAndUpdate({ userId: uid }, { blocked: false, expiresAt, lastActive: new Date() }, { new: true });
@@ -117,7 +136,7 @@ async function approveUser(uid, mins, notifyTg = true) {
       girlName: user.activeGirlName || 'Chat Now',
       text: `✅ Payment Approved! Tumhara ${mins} minutes ka chat start ho gaya hai ❤️`
     });
-    if (notifyTg) bot.sendMessage(ADMIN_ID, `✅ User <b>[ID: ${uid}] (${user.name})</b> approved for <b>${mins} minutes</b>!`, { parse_mode: 'HTML' });
+    if (notifyTg) bot.sendMessage(ADMIN_ID, `✅ User <b>[ID: ${uid}] (${escHtml(user.name)})</b> approved for <b>${mins} minutes</b>!`, { parse_mode: 'HTML' });
     return true;
   }
   if (notifyTg) bot.sendMessage(ADMIN_ID, `❌ User [ID: ${uid}] nahi mila.`);
@@ -194,8 +213,20 @@ bot.on('message', async (msg) => {
 });
 
 app.get('/api/profiles', async (req, res) => {
-  const profiles = await Profile.find().sort({ profileId: 1 });
+  const rows = await Profile.find({}, '-photo').sort({ profileId: 1 }).lean();
+  const profiles = rows.map(p => ({ ...p, photo: `/api/profile-photo/${p.profileId}` }));
   res.json({ profiles, busyMode });
+});
+
+app.get('/api/profile-photo/:id', async (req, res) => {
+  const p = await Profile.findOne({ profileId: Number(req.params.id) }, 'photo').lean();
+  if (!p || !p.photo) return res.status(404).end();
+  if (p.photo.startsWith('http')) return res.redirect(p.photo);
+  const m = p.photo.match(/^data:([^;]+);base64,(.+)$/);
+  if (!m) return res.status(404).end();
+  res.set('Content-Type', m[1]);
+  res.set('Cache-Control', 'public, max-age=600');
+  res.send(Buffer.from(m[2], 'base64'));
 });
 
 app.post('/api/profiles/update', async (req, res) => {
@@ -222,14 +253,15 @@ app.post('/api/profiles/rate', async (req, res) => {
 
 app.post('/api/admin/chats', async (req, res) => {
   if (req.body.pin !== ADMIN_PIN) return res.status(403).json({ error: 'Wrong PIN' });
-  const users = await UserSession.find().sort({ lastActive: -1, userId: -1 }).limit(50);
+  const users = await UserSession.find().sort({ lastActive: -1, userId: -1 }).limit(50).lean();
+  const cutoff = new Date(Date.now() - CHAT_TTL_MS);
   const list = await Promise.all(users.map(async (u) => {
-    const lastMsg = await Message.findOne({ userId: u.userId }).sort({ createdAt: -1 });
+    const lastMsg = await Message.findOne({ userId: u.userId, createdAt: { $gt: cutoff } }).sort({ createdAt: -1 }).lean();
     return {
       userId: u.userId, name: u.name, age: u.age, blocked: u.blocked,
       expiresAt: u.expiresAt, now: Date.now(),
       girlId: u.activeGirlId || 1, girlName: u.activeGirlName || 'Priya',
-      lastText: lastMsg ? (lastMsg.text || (lastMsg.image ? '🖼️ Photo' : '🎤 Audio')) : 'New User Joined'
+      lastText: lastMsg ? (lastMsg.text || (lastMsg.image ? '🖼️ Photo' : '🎤 Audio')) : 'No active messages'
     };
   }));
   res.json({ chats: list });
@@ -253,17 +285,25 @@ app.post('/api/admin/action', async (req, res) => {
 
 app.post('/api/register', async (req, res) => {
   const { name, age } = req.body;
-  const lastUser = await UserSession.findOne().sort({ userId: -1 });
+  const lastUser = await UserSession.findOne().sort({ userId: -1 }).lean();
   const nextId = lastUser ? lastUser.userId + 1 : 101;
   const user = await UserSession.create({ userId: nextId, name, age: Number(age) || 18, lastActive: new Date() });
-  bot.sendMessage(ADMIN_ID, `❤️ <b>New User Joined!</b>\n🆔 [ID: ${nextId}]\n👤 Name: ${name}\n🎂 Age: ${user.age}`, { parse_mode: 'HTML' }).catch(() => {});
+  bot.sendMessage(ADMIN_ID, `❤️ <b>New User Joined!</b>\n🆔 [ID: ${nextId}]\n👤 Name: ${escHtml(name)}\n🎂 Age: ${user.age}`, { parse_mode: 'HTML' }).catch(() => {});
   res.json({ userId: user.userId, name: user.name, age: user.age, blocked: false, expiresAt: 0 });
 });
 
 app.get('/api/chat/:userId/:girlId', async (req, res) => {
-  const user = await UserSession.findOne({ userId: Number(req.params.userId) });
+  const user = await UserSession.findOne({ userId: Number(req.params.userId) }).lean();
   if (!user) return res.status(404).json({ error: 'Not found' });
-  const messages = await Message.find({ userId: Number(req.params.userId), girlId: Number(req.params.girlId) }).sort({ createdAt: 1 });
+  const q = {
+    userId: Number(req.params.userId),
+    girlId: Number(req.params.girlId),
+    createdAt: { $gt: new Date(Date.now() - CHAT_TTL_MS) }
+  };
+  if (req.query.after && mongoose.isValidObjectId(req.query.after)) {
+    q._id = { $gt: new mongoose.Types.ObjectId(req.query.after) };
+  }
+  const messages = await Message.find(q).sort({ _id: 1 }).lean();
   res.json({ blocked: user.blocked, expiresAt: user.expiresAt, now: Date.now(), busyMode, messages });
 });
 
@@ -278,19 +318,22 @@ app.post('/api/chat/send', async (req, res) => {
 
   if (!user.expiresAt || user.expiresAt < Date.now()) return res.json({ requirePayment: true });
 
-  await Message.create({ userId: user.userId, girlId: Number(girlId), sender: 'user', girlName, text: text || '', image: image || '', replyTo: replyTo || undefined });
+  const saved = await Message.create({ userId: user.userId, girlId: Number(girlId), sender: 'user', girlName, text: text || '', image: image || '', replyTo: replyTo || undefined });
+  const saveTgId = (sent) => {
+    if (sent && sent.message_id) Message.updateOne({ _id: saved._id }, { tgMessageId: sent.message_id }).catch(() => {});
+  };
 
   if (image) {
     const buffer = Buffer.from(image.replace(/^data:[^;]+;base64,/, ""), 'base64');
     bot.sendPhoto(ADMIN_ID, buffer, {
-      caption: `🖼️ <b>[ID: ${user.userId}] ${user.name}</b> to <b>${girlName}</b>`, parse_mode: 'HTML',
+      caption: `🖼️ <b>[ID: ${user.userId}] ${escHtml(user.name)}</b> to <b>${escHtml(girlName)}</b>`, parse_mode: 'HTML',
       reply_markup: { inline_keyboard: [[{ text: "🚫 Block User", callback_data: `block_${user.userId}` }]] }
-    }, { filename: 'chat.jpg', contentType: 'image/jpeg' }).catch(() => {});
+    }, { filename: 'chat.jpg', contentType: 'image/jpeg' }).then(saveTgId).catch(() => {});
   } else {
-    bot.sendMessage(ADMIN_ID, `💌 <b>[ID: ${user.userId}] ${user.name}</b> to <b>${girlName}</b>:\n\n${text}`, {
+    bot.sendMessage(ADMIN_ID, `💌 <b>[ID: ${user.userId}] ${escHtml(user.name)}</b> to <b>${escHtml(girlName)}</b>:\n\n${escHtml(text)}`, {
       parse_mode: 'HTML',
       reply_markup: { inline_keyboard: [[{ text: "🚫 Block User", callback_data: `block_${user.userId}` }]] }
-    }).catch(() => {});
+    }).then(saveTgId).catch(() => {});
   }
   res.json({ success: true });
 });
@@ -306,7 +349,7 @@ app.post('/api/payment-proof', async (req, res) => {
   try {
     const buffer = Buffer.from(imageBase64.replace(/^data:[^;]+;base64,/, ""), 'base64');
     await bot.sendPhoto(ADMIN_ID, buffer, {
-      caption: `🧾 <b>Payment Proof Received!</b>\n🆔 [ID: ${user.userId}]\n👤 Name: ${user.name}\n💖 Girl: ${girlName}\n\n⚡ Fast Approve: <code>/approve ${user.userId} 5</code>`,
+      caption: `🧾 <b>Payment Proof Received!</b>\n🆔 [ID: ${user.userId}]\n👤 Name: ${escHtml(user.name)}\n💖 Girl: ${escHtml(girlName)}\n\n⚡ Fast Approve: <code>/approve ${user.userId} 5</code>`,
       parse_mode: 'HTML',
       reply_markup: { inline_keyboard: [[{ text: "✅ Approve", callback_data: `approve_${user.userId}` }, { text: "🚫 Block", callback_data: `block_${user.userId}` }]] }
     }, { filename: 'proof.jpg', contentType: 'image/jpeg' });
